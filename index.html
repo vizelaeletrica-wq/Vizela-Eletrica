@@ -824,6 +824,9 @@
                 <button class="menu-btn" onclick="selectCategory('Orçamentos', this)">
                     <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15l2 2 4-4"></path></svg> Orçamentos
                 </button>
+                <button class="menu-btn" onclick="selectCategory('Financeiro', this)">
+                    <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg> Financeiro
+                </button>
                 <button class="menu-btn" onclick="selectCategory('Consultas', this)">
                     <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Consultas
                 </button>
@@ -1078,6 +1081,7 @@
             'Tabelas': { 'Entidades': ['Clientes', 'Fornecedores', 'Vendedores'], 'Artigos': ['Categorias', 'Artigos', 'Artigos Fabricados'], 'Stocks': ['Controlo de stocks'] },
             'Documentos': { 'Venda': ['Faturas', 'Faturas pro forma'], 'Transporte': ['Guia de Remessa'], 'Outros Documentos': ['Folha de Obra', 'Horas de Serviço', 'Avenças'], 'Liquidações': ['Recibos', 'Notas de Crédito', 'Devoluções Pagamento'], 'Fornecedores': ['Notas de Encomenda', 'Faturas', 'Notas de Crédito', 'Notas de Devolução', 'Recibos', 'Pedidos de Garantia'], 'Stocks': ['Nota de Quebra', 'Entrada de Inventário', 'Saída de inventário'] },
             'Orçamentos': { 'Orçamentos': ['Orçamentos'] },
+            'Financeiro': { 'Controlo Financeiro': ['Resumo Financeiro', 'Lançamentos', 'Categorias Financeiras'], 'Volumes': ['Volume por Cliente', 'Volume por Fornecedor', 'Volume por Vendedor'] },
             'Consultas': { 'Vendas': ['Extrato de Vendas', 'Análise de Vendas', 'Margens de Lucro', 'Mapas de IVA', 'Listagem de Pendentes', 'Histórico de Clientes', 'Listagem de Documentos'], 'Impostos': ['Mapa de encontro do IVA', 'Mapa de Retenções'], 'Compras': ['Extrato de Compras', 'Análise de Compras', 'Mapas IVA', 'Listagem de Pendentes', 'Histórico de Fornecedores', 'Listagem de Documentos'], 'Vendedores': ['Listagem de Pendentes', 'Histórico de Vendedores'] },
             'Configurações': { 'Empresa e Utilizadores': ['Empresa', 'Subscrição', 'Grupos e Permissões de Utilizadores', 'Utilizadores'], 'Séries e templates': ['Série de Documentos', 'Templates de Identificação'], 'Referências Multibanco': ['Consultar'], 'Outras Configurações': ['Dados Bancários', 'Métodos de pagamento', 'Viaturas'] }
         };
@@ -1109,7 +1113,8 @@
             'Nota de Quebra', 'MovimentosInventario',
             'Grupos e Permissões de Utilizadores', 'Utilizadores', 'Série de Documentos', 'Templates de Identificação',
             'Dados Bancários', 'Métodos de pagamento', 'Viaturas', 'Eventos Programados',
-            'Horas de Serviço', 'Motivos de Quebra'
+            'Horas de Serviço', 'Motivos de Quebra',
+            'FinCategorias', 'FinLancamentos'
         ];
         NOVAS_COLECOES.forEach(c => { dadosCadastrados[c] = []; });
 
@@ -4492,6 +4497,350 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         }
         registrarSerieDocumentos();
         registrarBibliotecaFicheiros('Templates de Identificação', { collection: 'Templates de Identificação', singular: 'Template de Identificação', pastaStorage: 'templates-identificacao' });
+        /* ================= CONTROLO FINANCEIRO ================= */
+        const FIN_CATS_INICIAIS = ['Gastos com funcionários', 'Gastos veículos', 'Gastos ferramentas', 'Impostos', 'Despesa bancos', 'Despesa seguros'];
+        const FIN_COLS_VENDAS = ['Faturas', 'FaturasSimplificadas', 'FaturasRecibo'];
+        const FIN_COLS_COMPRAS = ['FaturasFornecedor', 'FaturasSimplificadasFornecedor'];
+        const FIN_DEPENDE = [...FIN_COLS_VENDAS, ...FIN_COLS_COMPRAS, 'NotasCreditoVenda', 'NotasCreditoFornecedor', 'FinCategorias', 'FinLancamentos', 'Artigos', 'Clientes', 'Fornecedores', 'Vendedores'];
+        const FIN_MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        let finAno = new Date().getFullYear();
+        let finAbertas = {};
+        let finFiltroLanc = { mes: '', cat: '' };
+        let finMes = '';      // '' = ano todo; '0'..'11' = mês escolhido no painel
+        let finAcum = false;  // fluxo de caixa: mensal (false) ou acumulado (true)
+        window.finMudarMes = function(v) { finMes = v; finRerender(); }
+        window.finModoMatriz = function(acum) { finAcum = !!acum; finRerender(); }
+
+        function finRerender() { updateContentView('Financeiro', document.getElementById('sub-category-title').innerText, document.getElementById('subview-title').innerText); }
+        window.finMudarAno = function(v) { finAno = Number(v) || new Date().getFullYear(); finRerender(); }
+        window.finAlternar = function(id) { finAbertas[id] = !finAbertas[id]; finRerender(); }
+        window.finFiltrarLanc = function(campo, v) { finFiltroLanc[campo] = v; finRerender(); }
+        function finNum(v) { return (Number(v) || 0); }
+        function finFmt(v) { return Math.abs(v) < 0.005 ? '<span style="color:var(--text-muted);">-</span>' : (Math.round(v * 100) / 100).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        function finAnoDe(iso) { return Number(String(iso || '').slice(0, 4)) || 0; }
+        function finMesDe(iso) { return (Number(String(iso || '').slice(5, 7)) || 1) - 1; }
+        function finCor(v) { return v < -0.004 ? 'var(--danger)' : (v > 0.004 ? '#15803d' : 'var(--text-muted)'); }
+
+        // Margem de um documento (sem IVA, só linhas com artigo associado; custo = custo atual do artigo)
+        function finMargemItens(itens, descontoDoc) {
+            const desc = finNum(descontoDoc); let venda = 0, custo = 0;
+            (itens || []).forEach(it => {
+                const a = (dadosCadastrados['Artigos'] || []).find(x => x.id === it.artigoId); if (!a) return;
+                const iva = a.precos && a.precos[0] && a.precos[0].iva != null ? finNum(a.precos[0].iva) : 0;
+                venda += finNum(it.subtotal) * (1 - desc / 100) / (1 + iva / 100);
+                custo += finNum(it.quantidade) * custoUnitArtigo(a);
+            });
+            return { venda, custo };
+        }
+        // Movimentos automáticos: vendas (faturas de clientes menos notas de crédito) e compras (faturas de fornecedores menos notas de crédito)
+        function finMovsVendas() {
+            const out = [], porId = {};
+            FIN_COLS_VENDAS.forEach(c => (dadosCadastrados[c] || []).forEach(d => {
+                if (d.status === 'Anulada' || !d.data) return;
+                porId[d.id] = d; const m = finMargemItens(d.itens, d.desconto);
+                out.push({ data: d.data, valor: finNum(d.total), entId: d.clienteId || '', entNome: d.clienteNome || '', vendId: d.vendedorId || '', mv: m.venda, mc: m.custo, doc: d });
+            }));
+            (dadosCadastrados['NotasCreditoVenda'] || []).forEach(n => {
+                if (n.status === 'Anulada' || !n.data || n.origemColecao === 'GuiaRemessa') return; // as de guia deduzem na folha de obra
+                const o = porId[n.origemId], m = finMargemItens(n.itens, n.desconto);
+                out.push({ data: n.data, valor: -finNum(n.valor), entId: n.entidadeId || '', entNome: n.entidadeNome || '', vendId: o ? (o.vendedorId || '') : '', mv: -m.venda, mc: -m.custo, doc: null });
+            });
+            return out;
+        }
+        function finMovsCompras() {
+            const out = [];
+            FIN_COLS_COMPRAS.forEach(c => (dadosCadastrados[c] || []).forEach(d => {
+                if (d.status === 'Anulada' || !d.data) return;
+                out.push({ data: d.data, valor: finNum(d.total), entId: d.fornecedorId || '', entNome: d.fornecedorNome || '' });
+            }));
+            (dadosCadastrados['NotasCreditoFornecedor'] || []).forEach(n => {
+                if (n.status === 'Anulada' || !n.data) return;
+                out.push({ data: n.data, valor: -finNum(n.valor), entId: n.entidadeId || '', entNome: n.entidadeNome || '' });
+            });
+            return out;
+        }
+        function finAnosDisponiveis(...listas) {
+            const set = new Set([new Date().getFullYear(), finAno]);
+            listas.forEach(l => l.forEach(m => { const a = finAnoDe(m.data); if (a) set.add(a); }));
+            return [...set].sort((a, b) => b - a);
+        }
+        function finSeletorAno(anos) {
+            return `<div style="padding:12px 16px; display:flex; gap:10px; align-items:center; border-bottom:1px solid var(--border);"><label style="font-weight:600; font-size:.85rem;">Ano</label><select class="form-control" style="max-width:140px;" onchange="finMudarAno(this.value)">${anos.map(a => `<option value="${a}" ${a === finAno ? 'selected' : ''}>${a}</option>`).join('')}</select></div>`;
+        }
+        function finCartao(t, v, sub, cor) {
+            return `<div class="view-card" style="flex:1; min-width:190px; padding:14px 18px; text-align:left; border-left:4px solid ${cor || 'var(--primary)'};"><div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted);">${t}</div><div style="font-size:1.3rem; font-weight:800; margin-top:4px;">${v}</div>${sub ? `<div style="font-size:.72rem; color:var(--text-muted); margin-top:2px;">${sub}</div>` : ''}</div>`;
+        }
+        const FIN_NOTA = `<div style="padding:10px 16px; font-size:.75rem; color:var(--text-muted);">Valores por data do documento e com IVA incluído, já descontadas as notas de crédito. Vendas e compras vêm automaticamente das faturas (anuladas ficam de fora).</div>`;
+
+        // ---------- Resumo anual (estilo planilha: categorias x meses) ----------
+        function finLinhasAno(ano) {
+            const meses = () => new Array(12).fill(0);
+            const linhas = [];
+            const vendas = { id: '__vendas', nome: 'Vendas', tipo: 'Receita', auto: true, meses: meses(), subs: [] };
+            finMovsVendas().filter(m => ano === 0 || finAnoDe(m.data) === ano).forEach(m => { vendas.meses[finMesDe(m.data)] += m.valor; });
+            const compras = { id: '__compras', nome: 'Compras', tipo: 'Despesa', auto: true, meses: meses(), subs: [] };
+            finMovsCompras().filter(m => ano === 0 || finAnoDe(m.data) === ano).forEach(m => { compras.meses[finMesDe(m.data)] += m.valor; });
+            linhas.push(vendas, compras);
+            const mapa = {};
+            (dadosCadastrados['FinCategorias'] || []).forEach(c => { mapa[c.id] = { id: c.id, nome: c.nome, tipo: c.tipo === 'Receita' ? 'Receita' : 'Despesa', auto: false, meses: meses(), subs: {} }; (c.subcategorias || []).forEach(sn => { mapa[c.id].subs[sn] = meses(); }); });
+            (dadosCadastrados['FinLancamentos'] || []).filter(l => ano === 0 || finAnoDe(l.data) === ano).forEach(l => {
+                const k = l.categoriaId && mapa[l.categoriaId] ? l.categoriaId : '__orf_' + String(l.categoriaNome || '').replace(/[^a-zA-Z0-9]/g, '_');
+                if (!mapa[k]) mapa[k] = { id: k, nome: (l.categoriaNome || 'Sem categoria') + ' (categoria removida)', tipo: l.tipo === 'Receita' ? 'Receita' : 'Despesa', auto: false, meses: meses(), subs: {} };
+                const mi = finMesDe(l.data), sn = l.subcategoria || '';
+                mapa[k].meses[mi] += finNum(l.valor);
+                if (sn) { if (!mapa[k].subs[sn]) mapa[k].subs[sn] = meses(); mapa[k].subs[sn][mi] += finNum(l.valor); }
+            });
+            Object.values(mapa).forEach(c => { c.subs = Object.keys(c.subs).map(n => ({ nome: n, meses: c.subs[n] })); linhas.push(c); });
+            return linhas;
+        }
+        const FIN_CORES = ['#15803d', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'];
+        function finGraficoLinhas(rec, des, res) {
+            const W = 640, H = 190, pl = 52, pr = 10, pt = 10, pb = 24;
+            const max = Math.max(0, ...rec, ...des, ...res), min = Math.min(0, ...rec, ...des, ...res), rng = (max - min) || 1;
+            const x = i => pl + i * (W - pl - pr) / 11, y = v => pt + (max - v) / rng * (H - pt - pb);
+            const pts = arr => arr.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+            const grade = [0, 1, 2, 3].map(k => { const v = min + rng * k / 3; return `<line x1="${pl}" x2="${W - pr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#e5e7eb"/><text x="${pl - 6}" y="${(y(v) + 3).toFixed(1)}" font-size="9" text-anchor="end" fill="#6b7280">${Math.round(v).toLocaleString('pt-PT')}</text>`; }).join('');
+            const meses = FIN_MESES.map((m, i) => `<text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="9" text-anchor="middle" fill="#6b7280">${m}</text>`).join('');
+            return `<svg viewBox="0 0 ${W} ${H}" style="width:100%; max-width:760px; height:auto;">${grade}<line x1="${pl}" x2="${W - pr}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="#9ca3af"/>${meses}<polyline points="${pts(rec)}" fill="none" stroke="#15803d" stroke-width="2.5"/><polyline points="${pts(des)}" fill="none" stroke="#dc2626" stroke-width="2.5"/><polyline points="${pts(res)}" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="5 3"/></svg>`;
+        }
+        TELAS_ESPECIAIS['Resumo Financeiro'] = {
+            dependeDe: FIN_DEPENDE,
+            render: function(display) {
+                display.style.textAlign = 'left'; display.style.padding = '0';
+                const mv = finMovsVendas();
+                const anos = finAnosDisponiveis(mv, finMovsCompras(), dadosCadastrados['FinLancamentos'] || []);
+                const linhas = finLinhasAno(finAno), todas = finLinhasAno(0);
+                const soma = a => a.reduce((t, v) => t + v, 0);
+                const mi = finMes === '' ? -1 : Number(finMes);
+                const val = arr => mi < 0 ? soma(arr) : arr[mi];
+                const tot = tipo => { const m = new Array(12).fill(0); linhas.filter(l => l.tipo === tipo).forEach(l => l.meses.forEach((v, i) => { m[i] += v; })); return m; };
+                const rec = tot('Receita'), des = tot('Despesa'), res = rec.map((v, i) => v - des[i]);
+                const rotPeriodo = mi < 0 ? String(finAno) : `${FIN_MESES[mi]} ${finAno}`;
+                const vPer = mv.filter(m => finAnoDe(m.data) === finAno && (mi < 0 || finMesDe(m.data) === mi));
+                const baseV = vPer.reduce((t, m) => t + m.mv, 0), baseC = vPer.reduce((t, m) => t + m.mc, 0), margem = baseV - baseC;
+
+                // --- filtros: ano e mês ---
+                const pill = (v, rot) => `<button type="button" onclick="finMudarMes('${v}')" style="padding:5px 10px; border-radius:6px; border:1px solid var(--border); cursor:pointer; font-size:.78rem; ${String(finMes) === String(v) ? 'background:var(--primary); color:#fff;' : 'background:#fff;'}">${rot}</button>`;
+                let html = `<div style="padding:12px 16px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; border-bottom:1px solid var(--border);"><label style="font-weight:600; font-size:.85rem;">Ano</label><select class="form-control" style="max-width:120px;" onchange="finMudarAno(this.value)">${anos.map(a => `<option value="${a}" ${a === finAno ? 'selected' : ''}>${a}</option>`).join('')}</select><div style="display:flex; gap:4px; flex-wrap:wrap;">${pill('', 'Ano todo')}${FIN_MESES.map((m, i) => pill(String(i), m)).join('')}</div></div>`;
+
+                // --- cartões ---
+                html += `<div style="display:flex; gap:12px; flex-wrap:wrap; padding:14px 16px 6px;">
+                    ${finCartao('Receitas — ' + rotPeriodo, formatMoeda(val(rec)), '', '#15803d')}
+                    ${finCartao('Despesas — ' + rotPeriodo, formatMoeda(val(des)), '', 'var(--danger)')}
+                    ${finCartao('Saldo — ' + rotPeriodo, `<span style="color:${finCor(val(res))};">${formatMoeda(val(res))}</span>`, 'Receitas − despesas')}
+                    ${finCartao('Margem de lucro nas vendas', formatMoeda(margem), baseV > 0 ? (Math.round(margem / baseV * 1000) / 10).toLocaleString('pt-PT') + '% sobre vendas sem IVA' : 'Sem vendas com artigos')}
+                </div>`;
+
+                // --- distribuição das receitas (rosca) e dos gastos (barras) ---
+                const itensRec = linhas.filter(l => l.tipo === 'Receita').map(l => ({ nome: l.nome, v: val(l.meses) })).filter(x => x.v > 0.004).sort((a, b) => b.v - a.v);
+                const itensDes = linhas.filter(l => l.tipo === 'Despesa').map(l => ({ nome: l.nome, v: val(l.meses) })).filter(x => x.v > 0.004).sort((a, b) => b.v - a.v);
+                const totRecP = itensRec.reduce((t, x) => t + x.v, 0);
+                let acc = 0;
+                const fatias = itensRec.map((x, i) => { const a0 = acc / totRecP * 100; acc += x.v; return `${FIN_CORES[i % FIN_CORES.length]} ${a0.toFixed(2)}% ${(acc / totRecP * 100).toFixed(2)}%`; });
+                const donut = totRecP > 0 ? `<div style="width:130px; height:130px; border-radius:50%; background:conic-gradient(${fatias.join(',')}); position:relative; flex:none;"><div style="position:absolute; inset:26px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.68rem; font-weight:700; text-align:center; padding:2px;">${formatMoeda(totRecP)}</div></div>` : '<div style="color:var(--text-muted); font-size:.85rem;">Sem receitas no período.</div>';
+                const legenda = itensRec.map((x, i) => `<div style="font-size:.8rem; margin-bottom:3px;"><span style="color:${FIN_CORES[i % FIN_CORES.length]};">■</span> ${escapeHTML(x.nome)} — ${formatMoeda(x.v)} (${Math.round(x.v / totRecP * 100)}%)</div>`).join('');
+                const maxD = Math.max(1, ...itensDes.map(x => x.v));
+                const barras = itensDes.map(x => `<div style="margin-bottom:8px;"><div style="display:flex; justify-content:space-between; gap:8px; font-size:.8rem;"><span>${escapeHTML(x.nome)}</span><strong>${formatMoeda(x.v)}</strong></div><div style="background:#f3f4f6; border-radius:4px; height:10px;"><div style="background:var(--danger); width:${Math.round(x.v / maxD * 100)}%; height:100%; border-radius:4px;"></div></div></div>`).join('') || '<div style="color:var(--text-muted); font-size:.85rem;">Sem despesas no período.</div>';
+                html += `<div style="display:flex; gap:16px; flex-wrap:wrap; padding:6px 16px 10px;">
+                    <div class="view-card" style="flex:1; min-width:300px; padding:14px 18px; text-align:left;"><div style="font-weight:700; margin-bottom:10px;">Distribuição das receitas — ${rotPeriodo}</div><div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">${donut}<div>${legenda}</div></div></div>
+                    <div class="view-card" style="flex:1; min-width:300px; padding:14px 18px; text-align:left;"><div style="font-weight:700; margin-bottom:10px;">Distribuição dos gastos — ${rotPeriodo}</div>${barras}</div>
+                </div>`;
+
+                // --- evolução mensal ---
+                html += `<div style="padding:0 16px 10px;"><div class="view-card" style="padding:14px 18px; text-align:left;"><div style="font-weight:700; margin-bottom:6px;">Evolução receitas × despesas × saldo — ${finAno}</div>${finGraficoLinhas(rec, des, res)}<div style="font-size:.75rem; margin-top:4px;"><span style="color:#15803d;">■</span> Receita &nbsp; <span style="color:#dc2626;">■</span> Despesa &nbsp; <span style="color:#1f2937;">■</span> Saldo (tracejado)</div></div></div>`;
+
+                // --- fluxo de caixa (categorias x meses), mensal ou acumulado ---
+                const geral = {}; todas.forEach(l => { geral[l.id] = soma(l.meses); l.subs.forEach(sb => { geral[l.id + '|' + sb.nome] = soma(sb.meses); }); });
+                const mostra = arr => finAcum ? arr.map((_, i) => soma(arr.slice(0, i + 1))) : arr;
+                const linhaCat = l => {
+                    const aberta = !!finAbertas[l.id], temSubs = l.subs.length > 0;
+                    let h = `<tr ${temSubs ? `style="cursor:pointer;" onclick="finAlternar('${l.id}')"` : ''}><td style="font-weight:600;">${temSubs ? (aberta ? '▾ ' : '▸ ') : ''}${escapeHTML(l.nome)}${l.auto ? ' <span class="badge badge-info">automático</span>' : ''}</td>${mostra(l.meses).map(v => `<td style="text-align:right;">${finFmt(v)}</td>`).join('')}<td style="text-align:right; font-weight:700;">${finFmt(soma(l.meses))}</td><td style="text-align:right;">${finFmt(geral[l.id] || 0)}</td></tr>`;
+                    if (aberta) l.subs.forEach(sb => { h += `<tr style="background:#fafafa;"><td style="padding-left:30px; font-size:.82rem;">${escapeHTML(sb.nome)}</td>${mostra(sb.meses).map(v => `<td style="text-align:right; font-size:.82rem;">${finFmt(v)}</td>`).join('')}<td style="text-align:right; font-size:.82rem;">${finFmt(soma(sb.meses))}</td><td style="text-align:right; font-size:.82rem;">${finFmt(geral[l.id + '|' + sb.nome] || 0)}</td></tr>`; });
+                    return h;
+                };
+                const geralTipo = tipo => linhas.filter(l => l.tipo === tipo).reduce((t, l) => t + (geral[l.id] || 0), 0);
+                const gRec = geralTipo('Receita'), gDes = geralTipo('Despesa');
+                const totRow = (t, arr, g, cor) => `<tr style="font-weight:800; background:#f3f4f6;"><td>${t}</td>${mostra(arr).map(v => `<td style="text-align:right; color:${cor === 'auto' ? finCor(v) : cor};">${finFmt(v)}</td>`).join('')}<td style="text-align:right; color:${cor === 'auto' ? finCor(soma(arr)) : cor};">${finFmt(soma(arr))}</td><td style="text-align:right; color:${cor === 'auto' ? finCor(g) : cor};">${finFmt(g)}</td></tr>`;
+                const secao = t => `<tr><td colspan="15" style="font-weight:800; text-transform:uppercase; font-size:.72rem; letter-spacing:1px; color:var(--text-muted); background:#fff;">${t}</td></tr>`;
+                const btnModo = (acum, rot) => `<button type="button" onclick="finModoMatriz(${acum})" style="padding:5px 14px; border-radius:6px; border:1px solid var(--border); cursor:pointer; font-size:.78rem; ${finAcum === acum ? 'background:var(--primary); color:#fff;' : 'background:#fff;'}">${rot}</button>`;
+                html += `<div style="padding:10px 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;"><strong>Fluxo de caixa ${finAno}</strong>${btnModo(false, 'Mensal')}${btnModo(true, 'Acumulado')}</div>`;
+                html += `<div style="overflow-x:auto;"><table class="elegant-table" style="font-size:.8rem; min-width:1250px;"><thead><tr><th style="min-width:200px;">Categoria</th>${FIN_MESES.map(m => `<th style="text-align:right;">${m}</th>`).join('')}<th style="text-align:right;">Total ${finAno}</th><th style="text-align:right;">Total geral</th></tr></thead><tbody>`;
+                html += secao('Receitas') + linhas.filter(l => l.tipo === 'Receita').map(linhaCat).join('') + totRow('Total receitas', rec, gRec, '#15803d');
+                html += secao('Despesas') + linhas.filter(l => l.tipo === 'Despesa').map(linhaCat).join('') + totRow('Total despesas', des, gDes, 'var(--danger)');
+                html += totRow('RESULTADO', res, gRec - gDes, 'auto') + `</tbody></table></div>`;
+                if ((dadosCadastrados['FinCategorias'] || []).length === 0) html += `<div style="padding:12px 16px; font-size:.85rem;">Ainda não existem categorias de despesas. Vá a <strong>Categorias Financeiras</strong> e use "Criar categorias iniciais".</div>`;
+                display.innerHTML = html + FIN_NOTA + `<div style="padding:0 16px 14px; font-size:.75rem; color:var(--text-muted);">"Total geral" soma todos os anos. No modo Acumulado, cada mês mostra o valor acumulado desde janeiro.</div>`;
+            }
+        };
+
+        // ---------- Categorias (com as suas subcategorias) ----------
+        window.finCriarCategoriasIniciais = async function() {
+            const existentes = (dadosCadastrados['FinCategorias'] || []).map(c => normTxt(c.nome).trim());
+            const faltam = FIN_CATS_INICIAIS.filter(n => !existentes.includes(normTxt(n).trim()));
+            try {
+                for (const nome of faltam) await addDoc(collection(db, 'FinCategorias'), { nome, tipo: 'Despesa', subcategorias: [], criadoEm: new Date().toISOString() });
+                mostrarAlertaCustomizado(faltam.length ? 'Categorias iniciais criadas!' : 'As categorias iniciais já existem.', 'Sucesso');
+            } catch (e) { mostrarAlertaCustomizado('Erro ao criar categorias.', 'Erro'); }
+        }
+        function abrirFormFinCategoria(item) {
+            document.getElementById('dynamic-fields').innerHTML = `
+                <div class="form-group"><label for="fc-nome">Nome da categoria</label><input type="text" id="fc-nome" class="form-control" placeholder="Ex: Gastos veículos" value="${item ? escapeHTML(item.nome || '') : ''}"></div>
+                <div class="form-group"><label for="fc-tipo">Tipo</label><select id="fc-tipo" class="form-control"><option value="Despesa" ${!item || item.tipo !== 'Receita' ? 'selected' : ''}>Despesa</option><option value="Receita" ${item && item.tipo === 'Receita' ? 'selected' : ''}>Receita</option></select></div>
+                <div class="form-group"><label for="fc-subs">Subcategorias (uma por linha)</label><textarea id="fc-subs" class="form-control" rows="6" placeholder="Ex:\nCombustível\nManutenção\nPortagens">${item ? escapeHTML((item.subcategorias || []).join('\n')) : ''}</textarea></div>`;
+            document.getElementById('modal-titulo').innerText = item ? 'Editar Categoria' : 'Nova Categoria';
+            document.getElementById('btn-guardar-texto').innerText = item ? 'Atualizar' : 'Guardar';
+            abrirModal('500px');
+            salvarEspecialAtual = async function() {
+                const nome = document.getElementById('fc-nome').value.trim();
+                if (!nome) { mostrarAlertaCustomizado('Indique o nome da categoria.', 'Atenção'); return; }
+                const nn = normTxt(nome).trim();
+                if (nn === 'vendas' || nn === 'compras') { mostrarAlertaCustomizado('"Vendas" e "Compras" já existem e são automáticas (vêm das faturas).', 'Atenção'); return; }
+                if ((dadosCadastrados['FinCategorias'] || []).some(c => normTxt(c.nome).trim() === nn && (!item || c.id !== item.id))) { mostrarAlertaCustomizado('Já existe uma categoria com esse nome.', 'Atenção'); return; }
+                const subs = [...new Set(document.getElementById('fc-subs').value.split('\n').map(x => x.trim()).filter(Boolean))];
+                const dados = { nome, tipo: document.getElementById('fc-tipo').value, subcategorias: subs, atualizadoEm: new Date().toISOString() };
+                const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
+                try {
+                    if (item) await updateDoc(doc(db, 'FinCategorias', item.id), dados); else { dados.criadoEm = new Date().toISOString(); await addDoc(collection(db, 'FinCategorias'), dados); }
+                    fecharModal();
+                } catch (e) { mostrarAlertaCustomizado('Erro ao guardar.', 'Erro'); btn.disabled = false; btn.innerText = item ? 'Atualizar' : 'Guardar'; }
+            };
+        }
+        EDITAR_ESPECIAL['FinCategorias'] = function(item) { abrirFormFinCategoria(item); };
+        TELAS_ESPECIAIS['Categorias Financeiras'] = {
+            dependeDe: ['FinCategorias'],
+            render: function(display) {
+                display.style.textAlign = 'left'; display.style.padding = '0';
+                const lista = [...(dadosCadastrados['FinCategorias'] || [])].sort((a, b) => (a.tipo || '').localeCompare(b.tipo || '') || (a.nome || '').localeCompare(b.nome || ''));
+                const existentes = lista.map(c => normTxt(c.nome).trim());
+                const faltam = FIN_CATS_INICIAIS.filter(n => !existentes.includes(normTxt(n).trim()));
+                let html = faltam.length ? `<div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; gap:12px; align-items:center; flex-wrap:wrap;"><span style="font-size:.85rem;">Faltam ${faltam.length} categoria(s) iniciais: ${faltam.map(escapeHTML).join(', ')}.</span><button type="button" class="btn-salvar" onclick="finCriarCategoriasIniciais()">Criar categorias iniciais</button></div>` : '';
+                const chips = subs => (subs && subs.length) ? subs.map(x => `<span class="badge badge-info" style="margin:2px;">${escapeHTML(x)}</span>`).join('') : '<span style="color:var(--text-muted);">-</span>';
+                html += `<table class="elegant-table"><thead><tr><th>Categoria</th><th>Tipo</th><th>Origem</th><th>Subcategorias</th><th style="width:100px;">Ações</th></tr></thead><tbody>
+                    <tr><td>Vendas</td><td>Receita</td><td>Automática (faturas de clientes)</td><td><span style="color:var(--text-muted);">-</span></td><td></td></tr>
+                    <tr><td>Compras</td><td>Despesa</td><td>Automática (faturas de fornecedores)</td><td><span style="color:var(--text-muted);">-</span></td><td></td></tr>`;
+                lista.forEach(c => { html += `<tr><td>${escapeHTML(c.nome || '')}</td><td>${escapeHTML(c.tipo || '')}</td><td>Lançamentos manuais</td><td>${chips(c.subcategorias)}</td><td><div class="action-buttons">${botaoEditarNovo('FinCategorias', c.id)}${botaoExcluirNovo('FinCategorias', c.id)}</div></td></tr>`; });
+                display.innerHTML = html + `</tbody></table>`;
+            },
+            cadastro: function() { abrirFormFinCategoria(null); }
+        };
+
+        // ---------- Lançamentos manuais ----------
+        window.finSubcatsDe = function(catId) {
+            const c = (dadosCadastrados['FinCategorias'] || []).find(x => x.id === catId);
+            const sel = document.getElementById('fl-sub'); if (!sel) return;
+            const atual = sel.dataset.atual || '';
+            const subs = c ? (c.subcategorias || []) : [];
+            sel.innerHTML = '<option value="">(sem subcategoria)</option>' + subs.map(x => `<option value="${escapeHTML(x)}" ${x === atual ? 'selected' : ''}>${escapeHTML(x)}</option>`).join('');
+        }
+        function abrirFormLancamento(item) {
+            const cats = dadosCadastrados['FinCategorias'] || [];
+            if (cats.length === 0) { mostrarAlertaCustomizado('Crie primeiro as categorias em Categorias Financeiras (botão "Criar categorias iniciais").', 'Atenção'); return; }
+            document.getElementById('dynamic-fields').innerHTML = `
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <div class="form-group" style="flex:1; min-width:140px;"><label for="fl-data">Data</label><input type="date" id="fl-data" class="form-control" value="${item ? item.data : hojeISO()}"></div>
+                    <div class="form-group" style="flex:1; min-width:140px;"><label for="fl-valor">Valor (€)</label><input type="number" id="fl-valor" class="form-control" min="0" step="0.01" value="${item ? finNum(item.valor) : ''}"></div>
+                </div>
+                <div class="form-group"><label for="fl-cat">Categoria</label><select id="fl-cat" class="form-control" onchange="finSubcatsDe(this.value)">${opcoesSelectNovo(cats.map(c => ({ value: c.id, label: `${c.nome} (${c.tipo})` })), item ? item.categoriaId : '', 'Selecione a categoria...')}</select></div>
+                <div class="form-group"><label for="fl-sub">Subcategoria</label><select id="fl-sub" class="form-control" data-atual="${item ? escapeHTML(item.subcategoria || '') : ''}"><option value="">(sem subcategoria)</option></select></div>
+                <div class="form-group"><label for="fl-novasub">Ou criar nova subcategoria</label><input type="text" id="fl-novasub" class="form-control" placeholder="Opcional — é adicionada à categoria"></div>
+                <div class="form-group"><label for="fl-desc">Descrição</label><input type="text" id="fl-desc" class="form-control" placeholder="Ex: Combustível carrinha" value="${item ? escapeHTML(item.descricao || '') : ''}"></div>`;
+            document.getElementById('modal-titulo').innerText = item ? 'Editar Lançamento' : 'Novo Lançamento';
+            document.getElementById('btn-guardar-texto').innerText = item ? 'Atualizar' : 'Guardar';
+            abrirModal('520px');
+            if (item && item.categoriaId) finSubcatsDe(item.categoriaId);
+            salvarEspecialAtual = async function() {
+                const cat = cats.find(c => c.id === document.getElementById('fl-cat').value);
+                const valor = parseFloat(document.getElementById('fl-valor').value) || 0;
+                if (!cat || valor <= 0) { mostrarAlertaCustomizado('Selecione a categoria e indique um valor maior que zero.', 'Atenção'); return; }
+                const novaSub = document.getElementById('fl-novasub').value.trim();
+                const sub = novaSub || document.getElementById('fl-sub').value;
+                const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
+                const dados = { data: document.getElementById('fl-data').value || hojeISO(), valor, categoriaId: cat.id, categoriaNome: cat.nome, tipo: cat.tipo === 'Receita' ? 'Receita' : 'Despesa', subcategoria: sub, descricao: document.getElementById('fl-desc').value.trim(), atualizadoEm: new Date().toISOString() };
+                try {
+                    if (novaSub && !(cat.subcategorias || []).includes(novaSub)) await updateDoc(doc(db, 'FinCategorias', cat.id), { subcategorias: [...(cat.subcategorias || []), novaSub] });
+                    if (item) await updateDoc(doc(db, 'FinLancamentos', item.id), dados); else { dados.criadoEm = new Date().toISOString(); await addDoc(collection(db, 'FinLancamentos'), dados); }
+                    fecharModal();
+                } catch (e) { mostrarAlertaCustomizado('Erro ao guardar.', 'Erro'); btn.disabled = false; btn.innerText = item ? 'Atualizar' : 'Guardar'; }
+            };
+        }
+        EDITAR_ESPECIAL['FinLancamentos'] = function(item) { abrirFormLancamento(item); };
+        TELAS_ESPECIAIS['Lançamentos'] = {
+            dependeDe: ['FinLancamentos', 'FinCategorias'],
+            render: function(display) {
+                display.style.textAlign = 'left'; display.style.padding = '0';
+                const todos = dadosCadastrados['FinLancamentos'] || [];
+                const anos = finAnosDisponiveis(todos);
+                const f = finFiltroLanc;
+                const lista = todos.filter(l => finAnoDe(l.data) === finAno && (f.mes === '' || finMesDe(l.data) === Number(f.mes)) && (!f.cat || l.categoriaId === f.cat)).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+                const lb = 'font-size:.75rem; font-weight:600; display:block; margin-bottom:3px;';
+                let html = `<div style="padding:12px 16px; display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; border-bottom:1px solid var(--border);">
+                    <div><label style="${lb}">Ano</label><select class="form-control" onchange="finMudarAno(this.value)">${anos.map(a => `<option value="${a}" ${a === finAno ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
+                    <div><label style="${lb}">Mês</label><select class="form-control" onchange="finFiltrarLanc('mes', this.value)"><option value="">Todos</option>${FIN_MESES.map((m, i) => `<option value="${i}" ${String(f.mes) === String(i) ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+                    <div><label style="${lb}">Categoria</label><select class="form-control" onchange="finFiltrarLanc('cat', this.value)"><option value="">Todas</option>${(dadosCadastrados['FinCategorias'] || []).map(c => `<option value="${c.id}" ${f.cat === c.id ? 'selected' : ''}>${escapeHTML(c.nome)}</option>`).join('')}</select></div>
+                </div>`;
+                if (lista.length === 0) { display.innerHTML = html + `<div style="color:var(--text-muted); text-align:center; padding:40px;">Nenhum lançamento para os filtros escolhidos. Clique em <strong>+ Cadastrar</strong> para adicionar.<br><span style="font-size:.8rem;">(Vendas e compras entram sozinhas, a partir das faturas.)</span></div>`; return; }
+                const totR = lista.filter(l => l.tipo === 'Receita').reduce((t, l) => t + finNum(l.valor), 0), totD = lista.filter(l => l.tipo !== 'Receita').reduce((t, l) => t + finNum(l.valor), 0);
+                html += `<table class="elegant-table"><thead><tr><th>Data</th><th>Categoria</th><th>Subcategoria</th><th>Descrição</th><th>Tipo</th><th style="text-align:right;">Valor</th><th style="width:100px;">Ações</th></tr></thead><tbody>`;
+                lista.forEach(l => { html += `<tr><td>${formatDataPt(l.data)}</td><td>${escapeHTML(l.categoriaNome || '')}</td><td>${escapeHTML(l.subcategoria || '-')}</td><td>${escapeHTML(l.descricao || '-')}</td><td>${l.tipo === 'Receita' ? 'Receita' : 'Despesa'}</td><td style="text-align:right; font-weight:700; color:${l.tipo === 'Receita' ? '#15803d' : 'var(--danger)'};">${formatMoeda(l.valor)}</td><td><div class="action-buttons">${botaoEditarNovo('FinLancamentos', l.id)}${botaoExcluirNovo('FinLancamentos', l.id)}</div></td></tr>`; });
+                html += `<tr style="font-weight:800; background:#f3f4f6;"><td colspan="5" style="text-align:right;">Receitas ${formatMoeda(totR)} · Despesas ${formatMoeda(totD)} · Saldo</td><td style="text-align:right; color:${finCor(totR - totD)};">${formatMoeda(totR - totD)}</td><td></td></tr></tbody></table>`;
+                display.innerHTML = html;
+            },
+            cadastro: function() { abrirFormLancamento(null); }
+        };
+
+        // ---------- Volume por cliente / fornecedor / vendedor (mês e ano) ----------
+        function finAgrupar(movs, nomeDe, semNome) {
+            const g = {};
+            movs.forEach(m => {
+                const k = m.entId || ('n:' + (m.entNome || ''));
+                if (!g[k]) g[k] = { k, nome: nomeDe(m) || semNome, movs: [] };
+                g[k].movs.push(m);
+            });
+            return Object.values(g);
+        }
+        function finRenderVolume(display, movs, nomeDe, semNome, titulo, extraNota, blocoTopo) {
+            display.style.textAlign = 'left'; display.style.padding = '0';
+            const anos = finAnosDisponiveis(movs);
+            const grupos = finAgrupar(movs, nomeDe, semNome);
+            const doAno = g => g.movs.filter(m => finAnoDe(m.data) === finAno);
+            const linhas = grupos.map(g => { const meses = new Array(12).fill(0); doAno(g).forEach(m => { meses[finMesDe(m.data)] += m.valor; }); return { nome: g.nome, g, meses, total: meses.reduce((t, v) => t + v, 0) }; }).filter(l => Math.abs(l.total) > 0.004).sort((a, b) => b.total - a.total);
+            const totMes = new Array(12).fill(0); linhas.forEach(l => l.meses.forEach((v, i) => { totMes[i] += v; }));
+            let html = finSeletorAno(anos) + (blocoTopo || '') + `<div style="padding:12px 16px 4px; font-weight:700;">${titulo} em ${finAno}, por mês</div>`;
+            html += `<div style="overflow-x:auto;"><table class="elegant-table" style="font-size:.8rem; min-width:1000px;"><thead><tr><th style="min-width:200px;">Nome</th>${FIN_MESES.map(m => `<th style="text-align:right;">${m}</th>`).join('')}<th style="text-align:right;">Total ${finAno}</th></tr></thead><tbody>`;
+            if (!linhas.length) html += `<tr><td colspan="14" style="text-align:center; color:var(--text-muted); padding:20px;">Sem movimentos em ${finAno}.</td></tr>`;
+            linhas.forEach(l => { html += `<tr><td>${escapeHTML(l.nome)}</td>${l.meses.map(v => `<td style="text-align:right;">${finFmt(v)}</td>`).join('')}<td style="text-align:right; font-weight:700;">${finFmt(l.total)}</td></tr>`; });
+            if (linhas.length) html += `<tr style="font-weight:800; background:#f3f4f6;"><td>TOTAL</td>${totMes.map(v => `<td style="text-align:right;">${finFmt(v)}</td>`).join('')}<td style="text-align:right;">${finFmt(totMes.reduce((t, v) => t + v, 0))}</td></tr>`;
+            html += `</tbody></table></div>`;
+            // totais por ano
+            const anosOrd = [...anos].sort((a, b) => a - b);
+            const porAno = grupos.map(g => ({ nome: g.nome, vals: anosOrd.map(a => g.movs.filter(m => finAnoDe(m.data) === a).reduce((t, m) => t + m.valor, 0)) })).filter(l => l.vals.some(v => Math.abs(v) > 0.004)).sort((a, b) => b.vals.reduce((t, v) => t + v, 0) - a.vals.reduce((t, v) => t + v, 0));
+            html += `<div style="padding:18px 16px 4px; font-weight:700;">${titulo} por ano</div><div style="overflow-x:auto;"><table class="elegant-table"><thead><tr><th>Nome</th>${anosOrd.map(a => `<th style="text-align:right;">${a}</th>`).join('')}<th style="text-align:right;">Total</th></tr></thead><tbody>`;
+            porAno.forEach(l => { html += `<tr><td>${escapeHTML(l.nome)}</td>${l.vals.map(v => `<td style="text-align:right;">${finFmt(v)}</td>`).join('')}<td style="text-align:right; font-weight:700;">${finFmt(l.vals.reduce((t, v) => t + v, 0))}</td></tr>`; });
+            html += `</tbody></table></div>`;
+            display.innerHTML = html + FIN_NOTA + (extraNota || '');
+        }
+        TELAS_ESPECIAIS['Volume por Cliente'] = { dependeDe: FIN_DEPENDE, render: function(display) {
+            finRenderVolume(display, finMovsVendas(), m => (m.entId && ((dadosCadastrados['Clientes'] || []).find(c => c.id === m.entId) || {}).nome) || m.entNome, 'Sem cliente (vendas a consumidor)', 'Vendas');
+        } };
+        TELAS_ESPECIAIS['Volume por Fornecedor'] = { dependeDe: FIN_DEPENDE, render: function(display) {
+            finRenderVolume(display, finMovsCompras(), m => (m.entId && ((dadosCadastrados['Fornecedores'] || []).find(c => c.id === m.entId) || {}).nome) || m.entNome, 'Sem fornecedor', 'Compras');
+        } };
+        TELAS_ESPECIAIS['Volume por Vendedor'] = { dependeDe: FIN_DEPENDE, render: function(display) {
+            const movs = finMovsVendas().map(m => ({ ...m, entId: m.vendId, entNome: '' }));
+            const nomeDe = m => (m.entId && ((dadosCadastrados['Vendedores'] || []).find(v => v.id === m.entId) || {}).nome) || '';
+            // margem de lucro por vendedor no ano escolhido
+            const grupos = finAgrupar(movs.filter(m => finAnoDe(m.data) === finAno), nomeDe, 'Sem vendedor');
+            const linhas = grupos.map(g => {
+                const vendas = g.movs.reduce((t, m) => t + m.valor, 0), bv = g.movs.reduce((t, m) => t + m.mv, 0), bc = g.movs.reduce((t, m) => t + m.mc, 0);
+                const pend = g.movs.reduce((t, m) => t + ((m.doc && m.doc.status === 'Pendente') ? Math.max(0, finNum(m.doc.total) - finNum(m.doc.valorPago)) : 0), 0);
+                return { nome: g.nome, docs: g.movs.filter(m => m.doc).length, vendas, bv, bc, margem: bv - bc, pct: bv > 0 ? (bv - bc) / bv * 100 : null, pend };
+            }).filter(l => Math.abs(l.vendas) > 0.004).sort((a, b) => b.vendas - a.vendas);
+            const T = k => linhas.reduce((t, l) => t + l[k], 0);
+            const tabela = `<div style="padding:12px 16px 4px; font-weight:700;">Vendas e margem de lucro por vendedor em ${finAno}</div><div style="overflow-x:auto;"><table class="elegant-table"><thead><tr><th>Vendedor</th><th style="text-align:right;">Documentos</th><th style="text-align:right;">Vendas (c/ IVA)</th><th style="text-align:right;">Custo</th><th style="text-align:right;">Margem (€)</th><th style="text-align:right;">Margem (%)</th><th style="text-align:right;">Falta liquidar</th></tr></thead><tbody>${linhas.map(l => `<tr><td>${escapeHTML(l.nome)}</td><td style="text-align:right;">${l.docs}</td><td style="text-align:right; font-weight:700;">${finFmt(l.vendas)}</td><td style="text-align:right;">${finFmt(l.bc)}</td><td style="text-align:right; color:${finCor(l.margem)}; font-weight:700;">${finFmt(l.margem)}</td><td style="text-align:right;">${l.pct == null ? '-' : (Math.round(l.pct * 10) / 10).toLocaleString('pt-PT') + '%'}</td><td style="text-align:right; color:${l.pend > 0.004 ? 'var(--danger)' : 'var(--text-muted)'};">${finFmt(l.pend)}</td></tr>`).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">Sem vendas em ${finAno}.</td></tr>`}${linhas.length ? `<tr style="font-weight:800; background:#f3f4f6;"><td>TOTAL</td><td style="text-align:right;">${T('docs')}</td><td style="text-align:right;">${finFmt(T('vendas'))}</td><td style="text-align:right;">${finFmt(T('bc'))}</td><td style="text-align:right;">${finFmt(T('margem'))}</td><td style="text-align:right;">${T('bv') > 0 ? (Math.round(T('margem') / T('bv') * 1000) / 10).toLocaleString('pt-PT') + '%' : '-'}</td><td style="text-align:right;">${finFmt(T('pend'))}</td></tr>` : ''}</tbody></table></div>`;
+            const nota = `<div style="padding:4px 16px 12px; font-size:.75rem; color:var(--text-muted);">Margem = vendas sem IVA − custo do artigo (custo atual da ficha do artigo). Linhas sem artigo associado (ex.: mão de obra da folha de obra) não entram no cálculo da margem.</div>`;
+            finRenderVolume(display, movs, nomeDe, 'Sem vendedor', 'Vendas', nota, tabela);
+        } };
+
         registrarEntidadeSimples('Dados Bancários', {
             collection: 'Dados Bancários', singular: 'Conta Bancária',
             campos: [
