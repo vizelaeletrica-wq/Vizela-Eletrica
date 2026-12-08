@@ -2032,9 +2032,19 @@
 
         // ----- Faturas e documentos similares: pesquisa, filtro, anular, imprimir -----
         const filtroDocs = {};
+        window.filtrarLinhasLivre = function(q) {
+            const t = (q || '').trim().toLowerCase();
+            document.querySelectorAll('#content-display table.elegant-table tbody tr').forEach(tr => {
+                if (tr.classList.contains('details-row')) return;
+                tr.style.display = (!t || tr.textContent.toLowerCase().includes(t)) ? '' : 'none';
+            });
+        }
+        function barraPesquisaLivre(placeholder) {
+            return `<div style="padding:12px 16px; border-bottom:1px solid var(--border);"><input type="search" class="form-control" placeholder="${placeholder}" oninput="filtrarLinhasLivre(this.value)"></div>`;
+        }
         function filtrarDocs(chave, lista) {
             const f = filtroDocs[chave] || { t: '', s: '' }, t = f.t.trim().toLowerCase();
-            return lista.filter(d => (!f.s || d.status === f.s) && (!t || [d.numero, d.clienteNome, d.fornecedorNome, d.entidadeNome, d.status].join(' ').toLowerCase().includes(t)));
+            return lista.filter(d => (!f.s || d.status === f.s) && (!t || [d.numero, d.clienteNome, d.fornecedorNome, d.entidadeNome, d.origemNumero, d.status].join(' ').toLowerCase().includes(t)));
         }
         function barraDocs(chave, opcoesEstado, extra) {
             const f = filtroDocs[chave] || { t: '', s: '' };
@@ -2092,8 +2102,8 @@
             const emp = (typeof dadosEmpresa !== 'undefined' && dadosEmpresa) || {};
             const desc = Number(d.desconto) || 0;
             const totalDoc = d.total != null ? Number(d.total) : (Number(d.valor) || 0), subtotalDoc = d.subtotal != null ? Number(d.subtotal) : totalDoc;
-            const mkLinhas = (modo) => (d.itens || []).map(i => { const art = (dadosCadastrados['Artigos'] || []).find(a => a.id === i.artigoId); return `<tr><td>${escapeHTML(i.codigo || '')}</td><td>${escapeHTML(i.descricao || (art && art.descricao) || i.categoria || '')}</td>${modo === 'tudo' ? `<td class="r">${Number(i.quantidade).toFixed(4).replace('.', ',')}</td><td>un</td><td class="r">${formatMoeda(i.precoUnit)}</td>` : (modo === 'semqtd' ? `<td class="r">${formatMoeda(i.precoUnit)}</td>` : '')}<td class="r">${descEfetivoTxt(i, desc)}</td><td class="r">${formatMoeda(i.subtotal * (1 - desc / 100))}</td></tr>`; }).join('');
-            const mkCab = (modo) => `<th>Código</th><th>Descrição</th>${modo === 'tudo' ? '<th class="r">Qtd.</th><th>Uni.</th><th class="r">Preço uni.</th>' : (modo === 'semqtd' ? '<th class="r">Preço uni.</th>' : '')}<th class="r">% Desc.</th><th class="r">Valor</th>`;
+            const mkLinhas = (modo) => (d.itens || []).map(i => { const art = (dadosCadastrados['Artigos'] || []).find(a => a.id === i.artigoId); return `<tr><td>${escapeHTML(i.codigo || '')}</td><td>${escapeHTML(i.descricao || (art && art.descricao) || i.categoria || '')}${i.material ? `<br><small>${escapeHTML(i.material)}</small>` : ''}${i.materialImagem ? `<br><img src="${i.materialImagem}" alt="" style="max-height:70px;max-width:120px;margin-top:4px;">` : ''}</td>${modo === 'tudo' ? `<td class="r">${Number(i.quantidade).toFixed(4).replace('.', ',')}</td><td>un</td><td class="r">${formatMoeda(i.precoUnit)}</td>` : (modo === 'semqtd' ? `<td class="r">${formatMoeda(i.precoUnit)}</td>` : (modo === 'sempreco' ? `<td class="r">${Number(i.quantidade).toFixed(4).replace('.', ',')}</td><td>un</td>` : (modo === 'semvalor' ? `<td class="r">${Number(i.quantidade).toFixed(4).replace('.', ',')}</td><td>un</td>` : '')))}${modo === 'semvalor' ? '' : `<td class="r">${descEfetivoTxt(i, desc)}</td><td class="r">${formatMoeda(i.subtotal * (1 - desc / 100))}</td>`}</tr>`; }).join('');
+            const mkCab = (modo) => `<th>Código</th><th>Descrição</th>${modo === 'tudo' ? '<th class="r">Qtd.</th><th>Uni.</th><th class="r">Preço uni.</th>' : (modo === 'semqtd' ? '<th class="r">Preço uni.</th>' : (modo === 'sempreco' || modo === 'semvalor' ? '<th class="r">Qtd.</th><th>Uni.</th>' : ''))}${modo === 'semvalor' ? '' : '<th class="r">% Desc.</th><th class="r">Valor</th>'}`;
             const pagsDoc = d.pagamentos || [];
             const anexoHtml = pagsDoc.length ? `<div style="margin-top:28px;border-top:1px solid #111;padding-top:6px"><div style="font-weight:700;margin-bottom:4px">Anexo — Pagamentos</div><table><thead><tr><th>Data</th><th>Modo de pagamento</th><th>Recibo</th><th class="r">Valor</th></tr></thead><tbody>${pagsDoc.map(p => `<tr><td>${escapeHTML(formatDataPt(p.data))}</td><td>${escapeHTML(p.modo || '-')}</td><td>${escapeHTML(p.recibo || '-')}</td><td class="r">${formatMoeda(p.valor)}</td></tr>`).join('')}</tbody></table><div class="tot"><div><span>Total pago</span><span>${formatMoeda(d.valorPago)}</span></div><div style="font-weight:700"><span>Em dívida</span><span>${formatMoeda(totalDoc - (Number(d.valorPago) || 0))}</span></div></div></div>` : '';
             const nomeEnt = d.clienteNome || d.fornecedorNome || d.entidadeNome || 'Consumidor Final';
@@ -2122,14 +2132,18 @@
                 </div>
                 <div class="pg">Página 1 / 1</div>
                 <table><thead><tr>${mkCab(modo)}</tr></thead><tbody>${linhas}</tbody></table>
-                <div class="tot">${desc ? `<div><span>Subtotal</span><span>${formatMoeda(subtotalDoc)}</span></div><div><span>Desconto (${desc.toLocaleString('pt-PT')}%)</span><span>- ${formatMoeda(subtotalDoc - totalDoc)}</span></div>` : ''}<div style="font-weight:700;font-size:14px"><span>Total</span><span>${formatMoeda(totalDoc)}</span></div></div>
+                <div class="tot" style="${modo === 'semvalor' ? 'display:none' : ''}">${desc ? `<div><span>Subtotal</span><span>${formatMoeda(subtotalDoc)}</span></div><div><span>Desconto (${desc.toLocaleString('pt-PT')}%)</span><span>- ${formatMoeda(subtotalDoc - totalDoc)}</span></div>` : ''}<div style="font-weight:700;font-size:14px"><span>Total</span><span>${formatMoeda(totalDoc)}</span></div></div>
                 ${anexoHtml}
                 </body></html>`; };
-            if (cfg.collection === 'Faturas pro forma') {
+            if (cfg.collection === 'Faturas pro forma' || cfg.collection === 'GuiaRemessa' || cfg.collection === 'NotasEncomendaFornecedor') {
+                const opcoesModo = (cfg.collection === 'GuiaRemessa' || cfg.collection === 'NotasEncomendaFornecedor')
+                    ? [['semvalor', 'Sem valor (sem preço unitário nem total)'], ['tudo', 'Tudo']]
+                    : [['tudo', 'Tudo'], ['total', 'Apenas valor total (sem quantidades nem preço unitário)'], ['semqtd', 'Retirar quantidades'], ['sempreco', 'Sem preço unitário']];
                 window._previaGerar = mkHtml;
-                abrirPreVisualizacao(mkHtml('tudo'), d.numero);
+                const modoInicial = (cfg.collection === 'GuiaRemessa' || cfg.collection === 'NotasEncomendaFornecedor') ? 'semvalor' : 'tudo';
+                abrirPreVisualizacao(mkHtml(modoInicial), d.numero);
                 const tit = document.querySelector('#previa-doc strong');
-                if (tit) tit.insertAdjacentHTML('afterend', `<select id="previa-modo" class="form-control" style="max-width:300px;" title="O que mostrar na impressão / PDF" onchange="document.getElementById('previa-frame').srcdoc = window._previaGerar(this.value)"><option value="tudo">Tudo</option><option value="total">Apenas valor total (sem quantidades nem preço unitário)</option><option value="semqtd">Retirar quantidades</option></select>`);
+                if (tit) tit.insertAdjacentHTML('afterend', `<select id="previa-modo" class="form-control" style="max-width:300px;" title="O que mostrar na impressão / PDF" onchange="document.getElementById('previa-frame').srcdoc = window._previaGerar(this.value)">${opcoesModo.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`);
             } else { abrirPreVisualizacao(mkHtml('tudo'), d.numero); }
         }
         // Pré-visualização antes de imprimir / descarregar PDF
@@ -2263,7 +2277,7 @@
                         <div class="form-group" style="flex:1; min-width:110px;"><label>Código</label><input type="text" id="qa-codigo" class="form-control" ${ent}></div>
                         <div class="form-group" style="flex:2; min-width:200px;"><label>Descrição</label><input type="text" id="qa-desc" class="form-control" ${ent}></div>
                         <div class="form-group" style="flex:1; min-width:100px;"><label>Custo (€)</label><input type="number" id="qa-custo" class="form-control" min="0" step="0.01" value="0" ${ent}></div>
-                        <div class="form-group" style="flex:1; min-width:100px;"><label>Margem (%)</label><input type="number" id="qa-margem" class="form-control" min="0" step="0.01" value="0" ${ent}></div>
+                        <div class="form-group" style="flex:1; min-width:140px;"><label>Categoria</label><select id="qa-categoria" class="form-control"><option value="">Selecione...</option>${(dadosCadastrados['Categorias'] || []).map(c => `<option value="${escapeHTML(c.material || '')}">${escapeHTML(c.material || '')}</option>`).join('')}</select></div>
                         <div class="form-group"><button type="button" class="btn-salvar" onclick="criarArtigoRapido()">Criar e selecionar</button></div>
                     </div>
                     <p style="margin:4px 0 0; font-size:0.78rem; color:var(--text-muted);">O artigo é criado com stock 0 (o stock entra ao guardar esta fatura). Os restantes preços podem ser ajustados depois na página Artigos.</p>
@@ -2271,10 +2285,10 @@
         }
         window.criarArtigoRapido = async function() {
             const cod = document.getElementById('qa-codigo').value.trim(), desc = document.getElementById('qa-desc').value.trim();
-            const custo = parseFloat(document.getElementById('qa-custo').value) || 0, margem = parseFloat(document.getElementById('qa-margem').value) || 0;
+            const custo = parseFloat(document.getElementById('qa-custo').value) || 0, categoriaQA = document.getElementById('qa-categoria').value || '';
             if (!cod || !desc) { mostrarAlertaCustomizado('Indique o código e a descrição do novo artigo.', 'Atenção'); return; }
             if ((dadosCadastrados['Artigos'] || []).some(a => (a.codigo || '').toLowerCase() === cod.toLowerCase())) { mostrarAlertaCustomizado('Já existe um artigo com este código. Escreva o código no campo "Código" da fatura para o selecionar.', 'Atenção'); return; }
-            const novo = { codigo: cod, descricao: desc, categoria: '', precos: [1, 2, 3, 4, 5].map(() => ({ custo, margem, iva: 0 })), stock: 0, stockArm: {}, stockMinimo: null, criadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() };
+            const novo = { codigo: cod, descricao: desc, categoria: categoriaQA, precos: [1, 2, 3, 4, 5].map(() => ({ custo, margem: 0, iva: 0 })), stock: 0, stockArm: {}, stockMinimo: null, criadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() };
             try {
                 const ref = await addDoc(collection(db, 'Artigos'), novo);
                 if (!dadosCadastrados['Artigos'].some(a => a.id === ref.id)) dadosCadastrados['Artigos'].push({ id: ref.id, ...novo });
@@ -2307,12 +2321,12 @@
                     [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                         html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)">
                             <td>${escapeHTML(item.numero)}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td><td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(item.status)}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
-                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
+                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
                         </tr>
                         <tr id="det-${item.id}" class="details-row"><td colspan="${cfg.exigeCliente ? 7 : 6}" style="padding:10px 20px;">${detalheItensHtml(item)}${anexoPagamentosHtml(item)}</td></tr>`;
                     });
                     html += `</tbody></table>`;
-                    display.innerHTML = barraDocs(chave, null, cfg.ligarArtigos ? `<button type="button" class="btn-cancelar" onclick="irParaTela('Tabelas','Artigos','Artigos')" title="Ver a página Artigos para alterar preços">Abrir Artigos (alterar preços)</button>` : '') + html;
+                    display.innerHTML = barraDocs(chave, cfg.collection === 'Faturas pro forma' ? ['', 'Em Aberto', 'Recusado', 'Convertido', 'Anulada'] : null, cfg.ligarArtigos ? `<button type="button" class="btn-cancelar" onclick="irParaTela('Tabelas','Artigos','Artigos')" title="Ver a página Artigos para alterar preços">Abrir Artigos (alterar preços)</button>` : '') + html;
                     if (document.activeElement && document.activeElement.id === 'pesq-docs') manterFoco('pesq-docs');
                 },
                 cadastro: function(docEdit) {
@@ -2328,7 +2342,7 @@
                                 <legend>Dados do documento</legend>
                                 ${cfg.exigeCliente ? `<div class="cad-row"><label>${cfg.entidadeLabel || 'Cliente'}</label><select id="doc-cliente" class="form-control" required onchange="mostrarDadosEntidade('${cfg.entidadeCollection || 'Clientes'}', this.value)">${opcoesCliente}</select></div><div id="doc-cliente-info" style="font-size:0.78rem; color:var(--text-muted); margin:-4px 0 8px 104px;"></div>` : ''}
                                 <div class="cad-row"><label>Data</label><input type="date" id="doc-data" class="form-control" value="${docEdit && docEdit.data ? docEdit.data : hojeISO()}"></div>
-                                ${cfg.campoEntidadeId ? '' : `<div class="cad-row"><label title="Não aparece na impressão">Vendedor</label><select id="doc-vendedor" class="form-control">${opcoesSelectNovo((dadosCadastrados['Vendedores'] || []).map(v => ({ value: v.id, label: v.nome })), docEdit ? docEdit.vendedorId : '', 'Selecione...')}</select></div>`}
+                                ${cfg.campoEntidadeId ? '' : `<div class="cad-row"><label title="Não aparece na impressão">Vendedor *</label><select id="doc-vendedor" class="form-control">${opcoesSelectNovo((dadosCadastrados['Vendedores'] || []).map(v => ({ value: v.id, label: v.nome })), docEdit ? docEdit.vendedorId : '', 'Selecione...')}</select></div>`}
                                 <div class="cad-row"><label>Desconto (%)</label><input type="number" id="doc-desconto" class="form-control" min="0" max="100" step="0.01" value="${docEdit ? (Number(docEdit.desconto) || 0) : 0}" oninput="renderListaItensDocumento('doc')"></div>
                                 ${cfg.statusInicial === 'Pago' ? `<div class="cad-row"><label>Pagamento</label><select id="doc-pagamento" class="form-control">${opcoesMetodoPagamento(docEdit ? (docEdit.pagamento || '') : '', true)}</select></div>` : ''}
                             </fieldset>
@@ -2354,6 +2368,8 @@
                             const itemEntidade = dadosCadastrados[cfg.entidadeCollection || 'Clientes'].find(c => c.id === entidadeId);
                             entidadeNome = itemEntidade ? (cfg.entidadeNomeFn ? cfg.entidadeNomeFn(itemEntidade) : itemEntidade.nome) : '';
                         }
+                        const vendObrig = document.getElementById('doc-vendedor');
+                        if (vendObrig && !vendObrig.value) { mostrarAlertaCustomizado('Tem de selecionar o vendedor antes de guardar.', 'Atenção'); return; }
                         const btnSalvar = document.getElementById('btn-guardar-texto'); btnSalvar.disabled = true; btnSalvar.innerText = "A guardar...";
                         const subtotalDoc = itensDocumentoTemp.reduce((s, i) => s + i.subtotal, 0);
                         const descontoDoc = Math.min(100, Math.max(0, parseFloat(document.getElementById('doc-desconto').value) || 0));
@@ -2540,6 +2556,16 @@
         function hsNum(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('pt-PT'); }
         let hsFiltro = { func: '', agrup: 'dia', de: '', ate: '' };
         window.hsFiltrar = function(campo, v) { hsFiltro[campo] = v; TELAS_ESPECIAIS['Horas de Serviço'].render(document.getElementById('content-display')); }
+        window.hsImprimir = function() {
+            const f = hsFiltro;
+            const lista = (dadosCadastrados['Horas de Serviço'] || []).filter(h => (!f.func || hsFuncKey(h) === f.func) && (!f.de || (h.data || '') >= f.de) && (!f.ate || (h.data || '') <= f.ate)).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+            const totN = lista.reduce((t, h) => t + hsNormais(h), 0), totE = lista.reduce((t, h) => t + hsExtra(h), 0);
+            const linhas = lista.map(h => `<tr><td>${formatDataPt(h.data)}</td><td>${escapeHTML(hsFuncLabel(h))}</td><td>${escapeHTML(h.obraNome || '-')}</td><td>${escapeHTML(h.descricao || '-')}</td><td class="r">${hsNum(hsNormais(h))}</td><td class="r">${hsNum(hsExtra(h))}</td><td class="r">${hsNum(hsNormais(h) + hsExtra(h))}</td></tr>`).join('');
+            const titFunc = f.func && lista[0] ? ' — ' + escapeHTML(hsFuncLabel(lista[0])) : '';
+            const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Horas de serviço</title><style>body{font-family:'Segoe UI',Arial,sans-serif;margin:24px;color:#111827}h1{font-size:18px;margin:0 0 4px}.sub{color:#6b7280;font-size:12px;margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left}th{background:#f3f4f6}.r{text-align:right}tfoot td{font-weight:700;border-top:2px solid #111827}</style></head><body><h1>Horas de serviço${titFunc}</h1><div class="sub">${f.de ? formatDataPt(f.de) : 'Início'} a ${f.ate ? formatDataPt(f.ate) : 'hoje'}</div><table><thead><tr><th>Data</th><th>Funcionário</th><th>Obra</th><th>Descrição</th><th class="r">Normais</th><th class="r">Extra</th><th class="r">Total</th></tr></thead><tbody>${linhas || '<tr><td colspan="7">Sem registos para os filtros escolhidos.</td></tr>'}</tbody><tfoot><tr><td colspan="4" class="r">TOTAL</td><td class="r">${hsNum(totN)}</td><td class="r">${hsNum(totE)}</td><td class="r">${hsNum(totN + totE)}</td></tr></tfoot></table></body></html>`;
+            abrirPreVisualizacao(html, 'Horas_de_servico');
+        }
+        window.hsLimparFiltros = function() { hsFiltro = { func: '', agrup: hsFiltro.agrup, de: '', ate: '' }; TELAS_ESPECIAIS['Horas de Serviço'].render(document.getElementById('content-display')); }
         function hsPeriodo(iso, agrup) {
             if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { k: '0000', rot: 'Sem data' };
             const [a, m, d] = iso.split('-');
@@ -2569,7 +2595,8 @@
                     <div><label style="${lb}">Ver horas por</label><select class="form-control" onchange="hsFiltrar('agrup', this.value)"><option value="dia" ${f.agrup === 'dia' ? 'selected' : ''}>Dia</option><option value="quinzena" ${f.agrup === 'quinzena' ? 'selected' : ''}>Quinzena</option><option value="mes" ${f.agrup === 'mes' ? 'selected' : ''}>Mês</option></select></div>
                     <div><label style="${lb}">De</label><input type="date" class="form-control" value="${f.de}" onchange="hsFiltrar('de', this.value)"></div>
                     <div><label style="${lb}">Até</label><input type="date" class="form-control" value="${f.ate}" onchange="hsFiltrar('ate', this.value)"></div>
-                    <div><button type="button" class="btn-cancelar" onclick="hsFiltro = { func: '', agrup: hsFiltro.agrup, de: '', ate: '' }; hsFiltrar('de', '')">Limpar filtros</button></div>
+                    <div><button type="button" class="btn-cancelar" onclick="hsLimparFiltros()">Limpar filtros</button></div>
+                    <div><button type="button" class="btn-salvar" onclick="hsImprimir()" title="Imprime horas e datas, sem valores">Imprimir horas</button></div>
                 </div>`;
                 // Controlo de horas: normais e extra por dia / quinzena / mês (e por funcionário)
                 const grupos = {};
@@ -2699,6 +2726,14 @@
                 await updateDoc(doc(db, 'Faturas pro forma', proFormaId), { status: 'Convertido' });
                 mostrarAlertaCustomizado('Fatura pro forma convertida em Fatura e stock atualizado!', 'Sucesso');
             } catch (e) { mostrarAlertaCustomizado('Erro ao converter em fatura.', 'Erro'); }
+        }
+
+        window.recusarProForma = async function(proFormaId) {
+            if (!confirm('Marcar esta fatura pro-forma como recusada?')) return;
+            try {
+                await updateDoc(doc(db, 'Faturas pro forma', proFormaId), { status: 'Recusado', recusadoEm: new Date().toISOString() });
+                mostrarAlertaCustomizado('Fatura pro forma marcada como recusada.', 'Sucesso');
+            } catch (e) { mostrarAlertaCustomizado('Erro ao atualizar o estado.', 'Erro'); }
         }
 
         window.gerarOrcamentoProForma = function(proFormaId) {
@@ -2851,7 +2886,7 @@ tbody tr:nth-child(even){background:#fafafa}
                         const abertas = (av.entradas || []).filter(e => ['pendente', 'atraso'].includes(estadoTarefaAvenca(av, e)));
                         const proxima = abertas.map(e => e.data).sort()[0];
                         listaAvencas += `<tr><td>${escapeHTML(av.clienteNome)}</td><td>${escapeHTML(av.titulo)}</td><td>${abertas.length}</td><td>${proxima ? formatDataPt(proxima) : '-'}</td><td>${badgeStatus(av.ativa === false ? 'Cancelada' : 'Ativa')}</td>
-                            <td><div class="action-buttons">${av.ativa !== false ? `<button class="btn-action btn-edit" onclick="cancelarAvenca('${av.id}')" title="Cancelar Avença"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg></button>` : ''}${botaoExcluirNovo('Avenças', av.id)}</div></td></tr>`;
+                            <td><div class="action-buttons"><button class="btn-action btn-edit" onclick="editarRegistoAvenca('${av.id}')" title="Editar avença">${SVG_EDIT}</button>${av.ativa !== false ? `<button class="btn-action btn-edit" onclick="cancelarAvenca('${av.id}')" title="Cancelar Avença"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg></button>` : ''}${botaoExcluirNovo('Avenças', av.id)}</div></td></tr>`;
                     });
                     listaAvencas += `</tbody></table></div>`;
                 }
@@ -2986,6 +3021,27 @@ tbody tr:nth-child(even){background:#fafafa}
             mostrarAlertaCustomizado('Avença cancelada. As tarefas pendentes foram marcadas como canceladas.', 'Sucesso');
         }
 
+        window.editarRegistoAvenca = function(avencaId) {
+            const av = (dadosCadastrados['Avenças'] || []).find(a => a.id === avencaId); if (!av) return;
+            const opcoesCliente = opcoesSelectNovo((dadosCadastrados['Clientes'] || []).map(c => ({ value: c.id, label: c.nome })), av.clienteId || '', 'Selecione o cliente...');
+            document.getElementById('dynamic-fields').innerHTML = `
+                <div class="form-group"><label for="av-cliente">Cliente</label><select id="av-cliente" class="form-control" required>${opcoesCliente}</select></div>
+                <div class="form-group"><label for="av-titulo">Título da Avença</label><input type="text" id="av-titulo" class="form-control" value="${escapeHTML(av.titulo || '')}" required></div>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">As tarefas (dias do calendário) mantêm-se como estão. Para alterar uma tarefa, clique nela no calendário.</p>
+            `;
+            document.getElementById('modal-titulo').innerText = 'Editar Avença';
+            document.getElementById('btn-guardar-texto').innerText = 'Atualizar Avença';
+            abrirModal('500px');
+            salvarEspecialAtual = async function() {
+                const btnSalvar = document.getElementById('btn-guardar-texto'); btnSalvar.disabled = true; btnSalvar.innerText = 'A guardar...';
+                const clienteId = document.getElementById('av-cliente').value;
+                try {
+                    await updateDoc(doc(db, 'Avenças', avencaId), { clienteId, clienteNome: (dadosCadastrados['Clientes'] || []).find(c => c.id === clienteId)?.nome || '', titulo: document.getElementById('av-titulo').value, atualizadoEm: new Date().toISOString() });
+                    fecharModal(); mostrarAlertaCustomizado('Avença atualizada!', 'Sucesso');
+                } catch (e) { mostrarAlertaCustomizado('Erro ao atualizar avença.', 'Erro'); btnSalvar.disabled = false; btnSalvar.innerText = 'Atualizar Avença'; }
+            };
+        }
+
         function abrirFormAvenca() {
             const opcoesCliente = opcoesSelectNovo(dadosCadastrados['Clientes'].map(c => ({ value: c.id, label: c.nome })), '', 'Selecione o cliente...');
             document.getElementById('dynamic-fields').innerHTML = `
@@ -3057,7 +3113,7 @@ tbody tr:nth-child(even){background:#fafafa}
                     return;
                 }
                 display.style.textAlign = 'left'; display.style.padding = '0';
-                let html = `<table class="elegant-table"><thead><tr><th>Número</th><th>Cliente</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
+                let html = barraPesquisaLivre('Pesquisar por cliente ou fatura de origem...') + `<table class="elegant-table"><thead><tr><th>Número</th><th>Cliente</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
                 [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                     html += `<tr><td>${escapeHTML(item.numero)}${item.parcial ? ' <span class="badge badge-warning">Parcial</span>' : ''}</td><td>${escapeHTML(item.clienteNome || '-')}</td><td>${escapeHTML(item.faturaNumero)}</td><td>${formatMoeda(item.total)}</td><td>${escapeHTML(item.modoPagamento || '-')}</td><td>${formatDataPt(item.data)}</td><td><div class="action-buttons"><button class="btn-action btn-edit" onclick="imprimirRecibo('RecibosVenda','${item.id}')" title="Ver / Imprimir / PDF"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"></path></svg></button></div></td></tr>`;
                 });
@@ -3270,7 +3326,7 @@ tbody tr:nth-child(even){background:#fafafa}
                     return;
                 }
                 display.style.textAlign = 'left'; display.style.padding = '0';
-                let html = `<table class="elegant-table"><thead><tr><th>Fornecedor</th><th>Artigo</th><th>Descrição do Problema</th><th>Data Envio</th><th>Notificar em</th><th>Status</th><th style="width:100px;">Ações</th></tr></thead><tbody>`;
+                let html = barraPesquisaLivre('Pesquisar por fornecedor, artigo ou problema...') + `<table class="elegant-table"><thead><tr><th>Fornecedor</th><th>Artigo</th><th>Descrição do Problema</th><th>Data Envio</th><th>Notificar em</th><th>Status</th><th style="width:100px;">Ações</th></tr></thead><tbody>`;
                 [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                     html += `<tr><td>${escapeHTML(item.fornecedorNome)}</td><td>${escapeHTML(item.artigoDescricao)}</td><td>${escapeHTML(item.descricaoProblema)}</td><td>${formatDataPt(item.dataEnvio)}</td><td>${item.dataNotificacao ? (item.status === 'Resolvido' ? formatDataPt(item.dataNotificacao) : alertaData(item.dataNotificacao)) : '-'}</td><td>${badgeStatus(item.status)}</td>
                         <td><div class="action-buttons">${botaoEditarNovo('Pedidos de Garantia', item.id)}${botaoExcluirNovo('Pedidos de Garantia', item.id)}</div></td></tr>`;
@@ -3343,7 +3399,7 @@ tbody tr:nth-child(even){background:#fafafa}
                     display.innerHTML = cards + `<div style="color: var(--text-muted); text-align:center; padding:30px;">Nenhuma nota de quebra registada. Clique em <strong>+ Cadastrar</strong> para retirar do stock um artigo queimado, quebrado ou desperdiçado.</div>`;
                     return;
                 }
-                let html = cards + `<table class="elegant-table"><thead><tr><th>Artigo</th><th>Armazém</th><th>Qtd</th><th>Motivo</th><th>Custo Unit.</th><th>Valor Perdido</th><th>Data</th><th style="width:70px;">Ações</th></tr></thead><tbody>`;
+                let html = cards + barraPesquisaLivre('Pesquisar por artigo, armazém ou motivo...') + `<table class="elegant-table"><thead><tr><th>Artigo</th><th>Armazém</th><th>Qtd</th><th>Motivo</th><th>Custo Unit.</th><th>Valor Perdido</th><th>Data</th><th style="width:70px;">Ações</th></tr></thead><tbody>`;
                 [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                     html += `<tr><td>${escapeHTML(item.codigo)} - ${escapeHTML(item.categoria)}</td><td>${escapeHTML(item.armazem || '-')}</td><td>${item.quantidade}</td><td>${escapeHTML(item.motivo)}</td><td>${formatMoeda(custoUnitQuebra(item))}</td><td style="font-weight:700;">${formatMoeda(valorQuebra(item))}</td><td>${formatDataPt(item.data)}</td><td><div class="action-buttons">${botaoEditarNovo('Nota de Quebra', item.id)}</div></td></tr>`;
                 });
@@ -4563,6 +4619,10 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         function finAnosDisponiveis(...listas) {
             const set = new Set([new Date().getFullYear(), finAno]);
             listas.forEach(l => l.forEach(m => { const a = finAnoDe(m.data); if (a) set.add(a); }));
+            // anos seguintes ao atual ficam disponíveis no seletor (até 2 anos à frente)
+            const anoAtual = new Date().getFullYear();
+            for (let a = anoAtual + 1; a <= anoAtual + 2; a++) set.add(a);
+            // anos anteriores com movimento (e o ano selecionado) já estão no conjunto
             return [...set].sort((a, b) => b - a);
         }
         function finLinhasAno(ano) {
@@ -4688,14 +4748,15 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         // Matriz categorias x meses. rows: {t:'sec'|'row'|'sub'|'tot'|'res', nome, meses[12], geral, id, abre, aberta, auto}
         function finMatriz(rows, o) {
             const cols = o.cols || [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-            const nCol = 1 + cols.length + (o.totais ? 1 : 0) + (o.geral ? 1 : 0);
+            const mostraTot = !!o.totais && !o.acum; // no acumulado a última coluna do mês já é o total do ano
+            const nCol = 1 + cols.length + (mostraTot ? 1 : 0) + (o.geral ? 1 : 0);
             const soma = a => a.reduce((t, v) => t + v, 0);
             const mostra = a => o.acum ? a.map((_, i) => soma(a.slice(0, i + 1))) : a;
-            let h = `<div class="fin-tbl-wrap"><table class="fin-tbl"><thead><tr><th>${o.cab || 'Categoria'}</th>${cols.map(i => `<th>${FIN_MESES[i]}</th>`).join('')}${o.totais ? `<th>${o.rotTotal || 'Total'}</th>` : ''}${o.geral ? '<th>Total geral</th>' : ''}</tr></thead><tbody>`;
+            let h = `<div class="fin-tbl-wrap"><table class="fin-tbl"><thead><tr><th>${o.cab || 'Categoria'}</th>${cols.map(i => `<th>${FIN_MESES[i]}</th>`).join('')}${mostraTot ? `<th>${o.rotTotal || 'Total'}</th>` : ''}${o.geral ? '<th>Total geral</th>' : ''}</tr></thead><tbody>`;
             rows.forEach(r => {
                 if (r.t === 'sec') { h += `<tr class="sec"><td colspan="${nCol}">${r.nome}</td></tr>`; return; }
                 const m = mostra(r.meses), clic = r.abre && o.clicavel;
-                h += `<tr class="${r.t}${clic ? ' clk' : ''}" ${clic ? `onclick="finAlternar('${r.id}')"` : ''}><td>${clic ? (r.aberta ? '▾ ' : '▸ ') : ''}${escapeHTML(r.nome)}${r.auto ? ' <span class="fin-tag">automático</span>' : ''}</td>${cols.map(i => `<td>${finN(m[i])}</td>`).join('')}${o.totais ? `<td class="t">${finN(soma(r.meses))}</td>` : ''}${o.geral ? `<td>${finN(r.geral || 0)}</td>` : ''}</tr>`;
+                h += `<tr class="${r.t}${clic ? ' clk' : ''}" ${clic ? `onclick="finAlternar('${r.id}')"` : ''}><td>${clic ? (r.aberta ? '▾ ' : '▸ ') : ''}${escapeHTML(r.nome)}${r.auto ? ' <span class="fin-tag">automático</span>' : ''}</td>${cols.map(i => `<td>${finN(m[i])}</td>`).join('')}${mostraTot ? `<td class="t">${finN(soma(r.meses))}</td>` : ''}${o.geral ? `<td>${finN(r.geral || 0)}</td>` : ''}</tr>`;
             });
             return h + `</tbody></table></div>`;
         }
@@ -4909,8 +4970,9 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
             const anosOrd = [...anos].sort((a, b) => a - b);
             const porAno = grupos.map(g => ({ nome: g.nome, vals: anosOrd.map(a => g.movs.filter(m => finAnoDe(m.data) === a).reduce((t, m) => t + m.valor, 0)) })).filter(l => l.vals.some(v => Math.abs(v) > 0.004)).sort((a, b) => soma(b.vals) - soma(a.vals));
             const tabAno = porAno.length ? `<div class="fin-tbl-wrap"><table class="fin-tbl"><thead><tr><th>Nome</th>${anosOrd.map(a => `<th>${a}</th>`).join('')}<th>Total</th></tr></thead><tbody>${porAno.map(l => `<tr><td>${escapeHTML(l.nome)}</td>${l.vals.map(v => `<td>${finN(v)}</td>`).join('')}<td class="t">${finN(soma(l.vals))}</td></tr>`).join('')}</tbody></table></div>` : vazio;
-            const ecra = (o.blocoTopo || '') + finCard(`${titulo} por mês — ${finAno}`, linhas.length ? finMatriz(rowsMes, { totais: true, rotTotal: 'Total ' + finAno, cab: 'Nome' }) : vazio) + finCard(`${titulo} por ano`, tabAno);
-            const pdf = (o.blocoTopo || '') + finCard(`${titulo} por mês — ${finAno}`, linhas.length ? finPdfSemestres(rowsMes, { totais: true, rotTotal: 'Total ' + finAno, cab: 'Nome' }) : vazio) + finCard(`${titulo} por ano`, tabAno);
+            const tabPct = linhas.length ? `<div class="fin-tbl-wrap"><table class="fin-tbl"><thead><tr><th>Nome</th><th>Total</th><th>% do total</th></tr></thead><tbody>${linhas.map(l => `<tr><td>${escapeHTML(l.nome)}</td><td class="t">${finN(l.total)}</td><td class="t">${totAno ? (Math.round(l.total / totAno * 1000) / 10).toLocaleString('pt-PT') : '0'}%</td></tr>`).join('')}</tbody></table></div>` : vazio;
+            const ecra = (o.blocoTopo || '') + finCard(`${titulo} por mês — ${finAno}`, linhas.length ? finMatriz(rowsMes, { totais: true, rotTotal: 'Total ' + finAno, cab: 'Nome' }) : vazio) + finCard(`${titulo} por ano`, tabAno) + finCard(`${titulo} — percentagem do total em ${finAno}`, tabPct);
+            const pdf = (o.blocoTopo || '') + finCard(`${titulo} por mês — ${finAno}`, linhas.length ? finPdfSemestres(rowsMes, { totais: true, rotTotal: 'Total ' + finAno, cab: 'Nome' }) : vazio) + finCard(`${titulo} por ano`, tabAno) + finCard(`${titulo} — percentagem do total em ${finAno}`, tabPct);
             finRelatorio = { titulo: o.nomeTela || titulo, sub: `Ano ${finAno}`, nome: `Financeiro_${(o.nomeTela || titulo).replace(/[^\w]+/g, '_')}_${finAno}`, corpo: kpis + pdf + FIN_NOTA + (o.nota || '') };
             display.innerHTML = `<div class="fin-pg">${toolbar}${kpis}${ecra}${FIN_NOTA}${o.nota || ''}</div>`;
         }
