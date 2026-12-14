@@ -1810,6 +1810,7 @@
         function opcaoArtigoDocHtml(a) {
             return `<option value="${a.id}">${escapeHTML(textoArtigo(a))} (${a.semStock ? 'sem controlo de stock' : 'Stock total: ' + (a.stock != null ? a.stock : 0)})</option>`;
         }
+        let rotuloMaterialDoc = 'Material';
         function renderSeletorArtigoDocumento(containerId, movimento, precoSelecionavel, extra) {
             extra = extra || {};
             // NOVO: cada artigo tem um único armazém e um único stock (deixou de existir a escolha fixa A/B) —
@@ -1834,7 +1835,7 @@
                     ${extra.desconto ? `<div class="form-group" style="grid-column:span 2;"><label>Desc. (%)</label><input type="number" id="${containerId}-desc" class="form-control" min="0" max="100" step="0.01" value="0" ${semSubmeterNoEnter}></div>` : ''}<div class="form-group" style="grid-column:span 1;"><button type="button" class="btn-salvar" title="Adicionar à lista" aria-label="Adicionar à lista" onclick="adicionarItemDocumento('${containerId}','${movimento}')">+</button></div>
                 </div>
                 ${extra.material ? `<div class="sel-grid" style="margin-top:8px;">
-                    <div class="form-group" style="grid-column:span 6;"><label>Material</label><input type="text" id="${containerId}-material" class="form-control" maxlength="200" placeholder="Ex: Aço inox 304, 2mm" ${semSubmeterNoEnter}></div>
+                    <div class="form-group" style="grid-column:span 6;"><label>${extra.rotuloMaterial || 'Material'}</label><input type="text" id="${containerId}-material" class="form-control" maxlength="200" placeholder="${extra.rotuloMaterial ? 'Escreva o ' + extra.rotuloMaterial.toLowerCase() : 'Ex: Aço inox 304, 2mm'}" ${semSubmeterNoEnter}></div>
                     ${extra.imagem ? `<div class="form-group" style="grid-column:span 6;"><label>Imagem do material (opcional)</label><input type="file" id="${containerId}-img" class="form-control" accept="image/*"></div>` : ''}
                 </div>` : ''}
                 <p style="margin: 6px 0 0 0; font-size: 0.72rem; color: var(--text-muted);">Escolha o artigo e clique em <strong>+</strong>. Só os artigos da lista entram no documento ao Guardar.</p>
@@ -1944,7 +1945,7 @@
             const campoMaterial = document.getElementById(`${containerId}-material`);
             if (campoMaterial) {
                 const material = campoMaterial.value.trim();
-                if (!material) { mostrarAlertaCustomizado('Indique o material do artigo.', 'Atenção'); return; }
+                if (!material) { mostrarAlertaCustomizado(`Indique o ${rotuloMaterialDoc.toLowerCase()} do artigo.`, 'Atenção'); return; }
                 novoItem.material = material;
                 const campoImg = document.getElementById(`${containerId}-img`);
                 if (campoImg && campoImg.files && campoImg.files[0]) {
@@ -1972,7 +1973,7 @@
             const temMaterial = itensDocumentoTemp.some(i => i.material);
             const temDesc = itensDocumentoTemp.some(i => Number(i.desconto) > 0);
             if (itensDocumentoTemp.length === 0) { lista.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem; margin-top:10px;">Nenhum artigo adicionado.</p>`; totalDiv.innerText = ''; return; }
-            let html = `<table class="inner-table" style="margin-top:14px;"><tr><th>Artigo</th>${temArmazem ? '<th>Armazém</th>' : ''}${temMaterial ? '<th>Material</th>' : ''}<th>Qtd</th><th>Preço Unit.</th>${temDesc ? '<th>Desc.</th>' : ''}<th>Subtotal</th><th></th></tr>`;
+            let html = `<table class="inner-table" style="margin-top:14px;"><tr><th>Artigo</th>${temArmazem ? '<th>Armazém</th>' : ''}${temMaterial ? `<th>${rotuloMaterialDoc}</th>` : ''}<th>Qtd</th><th>Preço Unit.</th>${temDesc ? '<th>Desc.</th>' : ''}<th>Subtotal</th><th></th></tr>`;
             let total = 0;
             itensDocumentoTemp.forEach((it, idx) => {
                 total += it.subtotal;
@@ -2323,13 +2324,13 @@
                         return;
                     }
                     display.style.textAlign = 'left'; display.style.padding = '0';
-                    let html = `<table class="elegant-table"><thead><tr><th>Número</th>${cfg.exigeCliente ? `<th>${cfg.entidadeLabel || 'Cliente'}</th>` : ''}<th>Data</th><th>Desconto</th><th>Total</th><th>Status</th><th style="min-width:200px;">Ações</th></tr></thead><tbody>`;
+                    let html = `<table class="elegant-table"><thead><tr><th>Número</th>${cfg.exigeCliente ? `<th>${cfg.entidadeLabel || 'Cliente'}</th>` : ''}<th>Data</th>${cfg.materialRotulo ? `<th>${cfg.materialRotulo}</th>` : ''}<th>Desconto</th><th>Total</th><th>Status</th><th style="min-width:200px;">Ações</th></tr></thead><tbody>`;
                     [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                         html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)">
-                            <td>${escapeHTML(item.numero)}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td><td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(item.status)}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
+                            <td>${escapeHTML(item.numero)}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}</td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(item.status)}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
                             <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
                         </tr>
-                        <tr id="det-${item.id}" class="details-row"><td colspan="${cfg.exigeCliente ? 7 : 6}" style="padding:10px 20px;">${detalheItensHtml(item)}${anexoPagamentosHtml(item)}</td></tr>`;
+                        <tr id="det-${item.id}" class="details-row"><td colspan="${(cfg.exigeCliente ? 7 : 6) + (cfg.materialRotulo ? 1 : 0)}" style="padding:10px 20px;">${detalheItensHtml(item)}${anexoPagamentosHtml(item)}</td></tr>`;
                     });
                     html += `</tbody></table>`;
                     display.innerHTML = barraDocs(chave, cfg.collection === 'Faturas pro forma' ? ['', 'Em Aberto', 'Recusado', 'Convertido', 'Anulada'] : null, cfg.ligarArtigos ? `<button type="button" class="btn-cancelar" onclick="irParaTela('Tabelas','Artigos','Artigos')" title="Ver a página Artigos para alterar preços">Abrir Artigos (alterar preços)</button>` : '') + html;
@@ -2338,6 +2339,7 @@
                 cadastro: function(docEdit) {
                     docEdit = (docEdit && docEdit.id) ? docEdit : null;
                     itensDocumentoTemp = docEdit ? JSON.parse(JSON.stringify(docEdit.itens || [])) : [];
+                    rotuloMaterialDoc = cfg.materialRotulo || 'Material';
                     docEdicaoCtx = docEdit ? { itens: JSON.parse(JSON.stringify(docEdit.itens || [])), movimento: cfg.movimentoStock, semStock: !!docEdit.semMovimentoStock } : null;
                     const campoIdSel = cfg.campoEntidadeId || 'clienteId';
                     const opcoesCliente = cfg.exigeCliente ? opcoesSelectNovo(dadosCadastrados[cfg.entidadeCollection || 'Clientes'].map(c => ({ value: c.id, label: cfg.entidadeNomeFn ? cfg.entidadeNomeFn(c) : c.nome })), docEdit ? docEdit[campoIdSel] : '', `Selecione ${cfg.entidadeLabel || 'o cliente'}...`) : '';
@@ -2355,7 +2357,7 @@
                             <fieldset class="cad-fs">
                                 <legend>Artigos</legend>
                                 ${cfg.criarArtigo ? painelCriarArtigoHtml() : ''}
-                                ${renderSeletorArtigoDocumento('doc', cfg.movimentoStock, cfg.precoSelecionavel, { material: cfg.material, imagem: cfg.materialImagem, desconto: descSelector })}
+                                ${renderSeletorArtigoDocumento('doc', cfg.movimentoStock, cfg.precoSelecionavel, { material: cfg.material && !(cfg.materialSoNovo && docEdit), rotuloMaterial: cfg.materialRotulo, imagem: cfg.materialImagem, desconto: descSelector })}
                             </fieldset>
                         </div>
                     `;
@@ -3286,7 +3288,7 @@ tbody tr:nth-child(even){background:#fafafa}
             collection: 'FaturasFornecedor', singular: 'Fatura de Fornecedor', prefixo: 'FTF',
             exigeCliente: true, entidadeCollection: 'Fornecedores', entidadeLabel: 'Fornecedor',
             campoEntidadeId: 'fornecedorId', campoEntidadeNome: 'fornecedorNome',
-            movimentoStock: 'entrada', statusInicial: 'Pendente', reciboFn: 'emitirReciboFornecedor', precoSelecionavel: 'custo', material: true, criarArtigo: true, ligarArtigos: true
+            movimentoStock: 'entrada', statusInicial: 'Pendente', reciboFn: 'emitirReciboFornecedor', precoSelecionavel: 'custo', material: true, materialRotulo: 'Registro', materialSoNovo: true, criarArtigo: true, ligarArtigos: true
         });
         registrarDocumentoComItens('Fornecedores::Faturas Recibo', {
             collection: 'FaturasSimplificadasFornecedor', singular: 'Fatura Recibo de Fornecedor', prefixo: 'FSF',
