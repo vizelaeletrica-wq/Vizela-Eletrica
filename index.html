@@ -2481,7 +2481,7 @@
         function detalheObraHtml(obra) {
             const r = resumoObra(obra);
             const tab = (tit, cab, linhas) => `<div style="margin-bottom:12px;"><strong style="font-size:.85rem;">${tit}</strong>${linhas.length ? `<table class="inner-table" style="margin-top:6px;"><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr>${linhas.join('')}</table>` : `<div style="color:var(--text-muted);font-size:.85rem;">Nada associado.</div>`}</div>`;
-            return `${tab('Guias de Remessa', ['Número', 'Data', 'Total'], r.guias.map(g => `<tr><td>${escapeHTML(g.numero)}</td><td>${formatDataPt(g.data)}</td><td>${formatMoeda(g.total)}</td></tr>`))}
+            return `${obra.nota ? `<div style="margin-bottom:12px;padding:8px 12px;background:var(--bg-light,#f3f4f6);border-radius:6px;font-size:.9rem;white-space:pre-wrap;"><strong>Nota:</strong> ${escapeHTML(obra.nota)}</div>` : ''}${tab('Guias de Remessa', ['Número', 'Data', 'Total'], r.guias.map(g => `<tr><td>${escapeHTML(g.numero)}</td><td>${formatDataPt(g.data)}</td><td>${formatMoeda(g.total)}</td></tr>`))}
                 ${tab('Notas de Crédito (deduzidas)', ['Número', 'Data', 'Valor'], r.ncs.map(n => `<tr><td>${escapeHTML(n.numero)}</td><td>${formatDataPt(n.data)}</td><td>- ${formatMoeda(n.valor)}</td></tr>`))}
                 ${tab('Horas de Serviço', ['Data', 'Funcionário', 'Descrição', 'H. normais', 'H. extra', 'Preço/h', 'Valor'], r.horas.map(h => `<tr><td>${formatDataPt(h.data)}</td><td>${escapeHTML(hsFuncLabel(h))}</td><td>${escapeHTML(h.descricao || '-')}</td><td>${hsNum(hsNormais(h))}</td><td>${hsNum(hsExtra(h))}</td><td>${formatMoeda(h.precoHora)}</td><td>${formatMoeda((Number(h.horas) || 0) * (Number(h.precoHora) || 0))}</td></tr>`))}
                 <div style="text-align:right;font-size:.9rem;line-height:1.7;">Material (guias): ${formatMoeda(r.totalGuias)}<br>Notas de crédito: - ${formatMoeda(r.totalNC)}<br>Mão de obra (${r.totalHoras} h): ${formatMoeda(r.valorHoras)}<br><strong style="font-size:1.05rem;">Total da obra: ${formatMoeda(r.total)}</strong>${obra.faturaNumero ? `<br><span style="color:var(--text-muted);">Faturada em ${escapeHTML(obra.faturaNumero)}</span>` : ''}</div>`;
@@ -2673,6 +2673,7 @@
             document.getElementById('dynamic-fields').innerHTML = `
                 <div class="form-group"><label for="fs-cliente">Cliente</label><select id="fs-cliente" class="form-control" required>${opcoesCliente}</select></div>
                 <div class="form-group"><label for="fs-descricao">Descrição da Obra</label><textarea id="fs-descricao" class="form-control" placeholder="Ex: Instalação elétrica moradia Rua X" required>${item ? escapeHTML(item.descricao) : ''}</textarea></div>
+                <div class="form-group"><label for="fs-nota">Nota</label><textarea id="fs-nota" class="form-control" rows="2" placeholder="Escreva uma pequena nota (opcional)">${item ? escapeHTML(item.nota || '') : ''}</textarea></div>
                 <div style="display:flex; gap:12px;">
                     <div class="form-group" style="flex:1;"><label for="fs-data">Data de Início</label><input type="date" id="fs-data" class="form-control" value="${item ? item.dataInicio : hojeISO()}"></div>
                     <div class="form-group" style="flex:1;"><label for="fs-status">Status</label><select id="fs-status" class="form-control">
@@ -2689,7 +2690,7 @@
                 const clienteId = document.getElementById('fs-cliente').value;
                 const dados = {
                     clienteId, clienteNome: dadosCadastrados['Clientes'].find(c => c.id === clienteId)?.nome || '',
-                    descricao: document.getElementById('fs-descricao').value, dataInicio: document.getElementById('fs-data').value,
+                    descricao: document.getElementById('fs-descricao').value, nota: document.getElementById('fs-nota').value.trim(), dataInicio: document.getElementById('fs-data').value,
                     status: document.getElementById('fs-status').value, atualizadoEm: new Date().toISOString()
                 };
                 try {
