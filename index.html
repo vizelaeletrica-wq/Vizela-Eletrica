@@ -2043,6 +2043,25 @@
         function barraPesquisaLivre(placeholder) {
             return `<div style="padding:12px 16px; border-bottom:1px solid var(--border);"><input type="search" class="form-control" placeholder="${placeholder}" oninput="filtrarLinhasLivre(this.value)"></div>`;
         }
+        function barraRecibos(rotulo, lista, campoNome) {
+            const faturas = [...new Set(lista.map(r => r.faturaNumero).filter(Boolean))].sort().reverse();
+            return `<div style="padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; border-bottom:1px solid var(--border);"><input type="search" id="pesq-recibo" data-campo="${campoNome}" class="form-control" placeholder="Pesquisar por ${rotulo}..." oninput="filtrarRecibos(true)" style="max-width:320px;"><select id="sel-fatura-recibo" class="form-control" onchange="filtrarRecibos(false)" style="max-width:260px;"><option value="">Todas as faturas de origem</option>${faturas.map(f => `<option value="${escapeHTML(f)}">${escapeHTML(f)}</option>`).join('')}</select></div>`;
+        }
+        // Colunas da tabela: 1 = cliente/fornecedor, 2 = fatura de origem
+        window.filtrarRecibos = function(pesquisou) {
+            const t = document.getElementById('pesq-recibo').value.trim().toLowerCase();
+            const sel = document.getElementById('sel-fatura-recibo');
+            const linhas = [...document.querySelectorAll('#content-display table.elegant-table tbody tr')];
+            const doNome = linhas.filter(tr => !t || tr.cells[1].textContent.toLowerCase().includes(t));
+            if (pesquisou) {
+                const atual = sel.value;
+                const faturas = [...new Set(doNome.map(tr => tr.cells[2].textContent.trim()).filter(Boolean))].sort().reverse();
+                sel.length = 1;
+                faturas.forEach(f => sel.add(new Option(f, f)));
+                sel.value = faturas.includes(atual) ? atual : '';
+            }
+            linhas.forEach(tr => { tr.style.display = doNome.includes(tr) && (!sel.value || tr.cells[2].textContent.trim() === sel.value) ? '' : 'none'; });
+        };
         function filtrarDocs(chave, lista) {
             const f = filtroDocs[chave] || { t: '', s: '' }, t = f.t.trim().toLowerCase();
             return lista.filter(d => (!f.s || d.status === f.s) && (!t || [d.numero, d.clienteNome, d.fornecedorNome, d.entidadeNome, d.origemNumero, d.status].join(' ').toLowerCase().includes(t)));
@@ -3122,7 +3141,7 @@ tbody tr:nth-child(even){background:#fafafa}
                     return;
                 }
                 display.style.textAlign = 'left'; display.style.padding = '0';
-                let html = barraPesquisaLivre('Pesquisar por cliente ou fatura de origem...') + `<table class="elegant-table"><thead><tr><th>Número</th><th>Cliente</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
+                let html = barraRecibos('cliente', lista, 'clienteNome') + `<table class="elegant-table"><thead><tr><th>Número</th><th>Cliente</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
                 [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                     html += `<tr><td>${escapeHTML(item.numero)}${item.parcial ? ' <span class="badge badge-warning">Parcial</span>' : ''}</td><td>${escapeHTML(item.clienteNome || '-')}</td><td>${escapeHTML(item.faturaNumero)}</td><td>${formatMoeda(item.total)}</td><td>${escapeHTML(item.modoPagamento || '-')}</td><td>${formatDataPt(item.data)}</td><td><div class="action-buttons"><button class="btn-action btn-edit" onclick="imprimirRecibo('RecibosVenda','${item.id}')" title="Ver / Imprimir / PDF"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"></path></svg></button></div></td></tr>`;
                 });
@@ -3320,7 +3339,7 @@ tbody tr:nth-child(even){background:#fafafa}
                     return;
                 }
                 display.style.textAlign = 'left'; display.style.padding = '0';
-                let html = barraPesquisaLivre('Pesquisar por fornecedor ou fatura de origem...') + `<table class="elegant-table"><thead><tr><th>Número</th><th>Fornecedor</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
+                let html = barraRecibos('fornecedor', lista, 'fornecedorNome') + `<table class="elegant-table"><thead><tr><th>Número</th><th>Fornecedor</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
                 [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                     html += `<tr><td>${escapeHTML(item.numero)}${item.parcial ? ' <span class="badge badge-warning">Parcial</span>' : ''}</td><td>${escapeHTML(item.fornecedorNome || '-')}</td><td>${escapeHTML(item.faturaNumero)}</td><td>${formatMoeda(item.total)}</td><td>${escapeHTML(item.modoPagamento || '-')}</td><td>${formatDataPt(item.data)}</td><td><div class="action-buttons"><button class="btn-action btn-edit" onclick="imprimirRecibo('RecibosFornecedor','${item.id}')" title="Ver / Imprimir / PDF"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"></path></svg></button></div></td></tr>`;
                 });
