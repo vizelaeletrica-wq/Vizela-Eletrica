@@ -3320,7 +3320,7 @@ tbody tr:nth-child(even){background:#fafafa}
                     return;
                 }
                 display.style.textAlign = 'left'; display.style.padding = '0';
-                let html = `<table class="elegant-table"><thead><tr><th>Número</th><th>Fornecedor</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
+                let html = barraPesquisaLivre('Pesquisar por fornecedor ou fatura de origem...') + `<table class="elegant-table"><thead><tr><th>Número</th><th>Fornecedor</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
                 [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                     html += `<tr><td>${escapeHTML(item.numero)}${item.parcial ? ' <span class="badge badge-warning">Parcial</span>' : ''}</td><td>${escapeHTML(item.fornecedorNome || '-')}</td><td>${escapeHTML(item.faturaNumero)}</td><td>${formatMoeda(item.total)}</td><td>${escapeHTML(item.modoPagamento || '-')}</td><td>${formatDataPt(item.data)}</td><td><div class="action-buttons"><button class="btn-action btn-edit" onclick="imprimirRecibo('RecibosFornecedor','${item.id}')" title="Ver / Imprimir / PDF"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"></path></svg></button></div></td></tr>`;
                 });
