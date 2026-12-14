@@ -1256,7 +1256,7 @@
             });
             const unsubEmpresa = onSnapshot(doc(db, 'Configuracoes', 'Empresa'), (snap) => { dadosEmpresa = snap.exists() ? snap.data() : {}; rerenderTelaEspecialSeNecessario('__Empresa__'); });
             const unsubSub = onSnapshot(doc(db, 'Configuracoes', 'Subscricao'), (snap) => { dadosSubscricao = snap.exists() ? snap.data() : {}; rerenderTelaEspecialSeNecessario('__Subscricao__'); });
-            listenersAtivos.push(unsubEmpresa, unsubSub);
+            listenersAtivos.push(unsubEmpresa, unsubSub, iniciarListenerBloqueio());
         }
 
         // NOVO: sempre que uma coleção nova recebe uma atualização em tempo real,
@@ -5773,6 +5773,234 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         document.querySelectorAll('.modal-overlay').forEach(el => {
             observadorJanelas.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
         });
+
+
+        /* ================================================================
+           BLOQUEIO DE AÇÕES POR SENHA (NOVO)
+           Cadeado no cabeçalho (só na aba Configurações > Utilizadores).
+           Permite escolher que ações (Editar, Eliminar, Anular...) exigem
+           uma senha geral. Guardado em Configuracoes/BloqueioAcoes.
+           ================================================================ */
+        const BLOQ_DOC = ['Configuracoes', 'BloqueioAcoes'];
+        const BLOQ_ACOES = [
+            { chave: 'eliminar', nome: 'Eliminar', desc: 'Eliminar registos (clientes, artigos, documentos, etc.)', padrao: true },
+            { chave: 'editar', nome: 'Editar', desc: 'Abrir a edição de registos e documentos', padrao: false },
+            { chave: 'anular', nome: 'Anular documentos', desc: 'Anular faturas, guias, recibos, etc.', padrao: false },
+            { chave: 'recusar', nome: 'Marcar pro forma como recusada', desc: '', padrao: false },
+            { chave: 'cancelar_avenca', nome: 'Cancelar avença', desc: '', padrao: false }
+        ];
+        let bloqueioCfg = { senhaHash: '', salt: '', acoes: {} };
+        let bloqueioCarregado = false;
+
+        function iniciarListenerBloqueio() {
+            return onSnapshot(doc(db, BLOQ_DOC[0], BLOQ_DOC[1]), (snap) => {
+                bloqueioCfg = snap.exists() ? { senhaHash: '', salt: '', acoes: {}, ...snap.data() } : { senhaHash: '', salt: '', acoes: {} };
+                bloqueioCarregado = true;
+            }, () => { /* sem permissão de leitura: não bloqueia */ });
+        }
+
+        async function bloqHash(senha, salt) {
+            const txt = salt + '|' + senha;
+            try {
+                if (window.crypto && crypto.subtle) {
+                    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+                    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (e) {}
+            let h1 = 0xdeadbeef, h2 = 0x41c6ce57; // alternativa simples se o navegador não tiver crypto.subtle
+            for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return 'f' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+        }
+        function bloqNovoSalt() { return Array.from(crypto.getRandomValues ? crypto.getRandomValues(new Uint8Array(12)) : [Date.now() % 255], b => b.toString(16).padStart(2, '0')).join(''); }
+        function bloqAcaoAtiva(acao) {
+            if (!bloqueioCfg.senhaHash) return false;
+            const def = BLOQ_ACOES.find(a => a.chave === acao);
+            const v = (bloqueioCfg.acoes || {})[acao];
+            return v === undefined ? !!(def && def.padrao) : !!v;
+        }
+        async function bloqCarregarSeNecessario() {
+            if (bloqueioCarregado) return;
+            try {
+                const s = await getDoc(doc(db, BLOQ_DOC[0], BLOQ_DOC[1]));
+                bloqueioCfg = s.exists() ? { senhaHash: '', salt: '', acoes: {}, ...s.data() } : { senhaHash: '', salt: '', acoes: {} };
+                bloqueioCarregado = true;
+            } catch (e) {}
+        }
+
+        /* ---- estilos e janelas (criados por código, não mexem nas janelas existentes) ---- */
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #bloq-btn { display:none; }
+                #bloq-btn.ativo { color:#b42318; border-color:#fda29b; background:#fef3f2; }
+                .bloq-ov { z-index: 1200 !important; }
+                .bloq-lista { display:flex; flex-direction:column; gap:4px; margin-bottom:18px; }
+                .bloq-linha { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:1px solid var(--border); }
+                .bloq-linha:last-child { border-bottom:none; }
+                .bloq-linha strong { font-size:.92rem; display:block; }
+                .bloq-linha span.d { font-size:.78rem; color:var(--text-muted); }
+                .bloq-sw { position:relative; width:42px; height:24px; flex:none; }
+                .bloq-sw input { opacity:0; width:100%; height:100%; position:absolute; inset:0; margin:0; cursor:pointer; z-index:2; }
+                .bloq-sw i { position:absolute; inset:0; background:#d0d5dd; border-radius:99px; transition:background .2s; }
+                .bloq-sw i::after { content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .2s; }
+                .bloq-sw input:checked + i { background:#101828; }
+                .bloq-sw input:checked + i::after { transform:translateX(18px); }
+                .bloq-erro { color:#b42318; font-size:.82rem; min-height:18px; margin-top:8px; }
+                .bloq-lbl { display:block; font-size:.82rem; font-weight:600; margin:12px 0 6px; }
+            `;
+            document.head.appendChild(st);
+
+            const btn = document.createElement('button');
+            btn.id = 'bloq-btn'; btn.type = 'button'; btn.className = 'notif-btn'; btn.title = 'Bloqueio de ações por senha';
+            btn.setAttribute('onclick', 'abrirBloqueioAcoes()');
+            btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+            const wrap = document.getElementById('notif-wrap');
+            if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(btn, wrap);
+
+            const mk = (id, html) => { const d = document.createElement('div'); d.className = 'modal-overlay bloq-ov'; d.id = id; d.innerHTML = html; document.body.appendChild(d); };
+            mk('modal-senha-acao', `<div class="modal-box" style="max-width:400px;">
+                <div class="modal-header"><h2 id="senha-acao-titulo">Senha necessária</h2></div>
+                <div class="modal-body"><p style="color:var(--text-muted);font-size:.92rem;margin-bottom:12px;" id="senha-acao-msg">Esta ação está protegida. Introduza a senha para continuar.</p>
+                    <input type="password" id="senha-acao-input" class="form-control" placeholder="Senha" autocomplete="off">
+                    <div class="bloq-erro" id="senha-acao-erro"></div></div>
+                <div class="modal-footer"><button type="button" class="btn-cancelar" id="senha-acao-cancelar">Cancelar</button><button type="button" class="btn-salvar" id="senha-acao-ok">Confirmar</button></div></div>`);
+            mk('modal-bloqueio', `<div class="modal-box" style="max-width:480px;">
+                <div class="modal-header"><h2>Bloqueio de ações</h2><button class="btn-close" type="button" onclick="fecharBloqueioAcoes()" title="Fechar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div>
+                <div class="modal-body">
+                    <p style="color:var(--text-muted);font-size:.88rem;margin-bottom:10px;">Ative as ações que devem pedir a senha geral. Vale para todo o sistema.</p>
+                    <div class="bloq-lista" id="bloq-lista"></div>
+                    <label class="bloq-lbl" id="bloq-lbl-nova">Senha geral</label>
+                    <input type="password" id="bloq-nova" class="form-control" autocomplete="new-password" placeholder="Nova senha">
+                    <input type="password" id="bloq-conf" class="form-control" autocomplete="new-password" placeholder="Confirmar senha" style="margin-top:8px;">
+                    <div class="bloq-erro" id="bloq-erro"></div></div>
+                <div class="modal-footer" style="justify-content:space-between;"><button type="button" class="btn-perigo" id="bloq-remover" style="display:none;" onclick="removerSenhaBloqueio()">Remover senha</button><span style="display:flex;gap:12px;"><button type="button" class="btn-cancelar" onclick="fecharBloqueioAcoes()">Cancelar</button><button type="button" class="btn-salvar" id="bloq-salvar" onclick="salvarBloqueioAcoes()">Guardar</button></span></div></div>`);
+
+            // O cadeado só aparece em Configurações > Utilizadores
+            const atualizarVisibilidade = () => {
+                const aba = (document.getElementById('subview-title') || {}).innerText;
+                const sub = (document.getElementById('sub-category-title') || {}).innerText;
+                const b = document.getElementById('bloq-btn');
+                if (b) b.style.display = (aba === 'Utilizadores' && sub === 'Empresa e Utilizadores') ? 'flex' : 'none';
+                if (b) b.classList.toggle('ativo', !!bloqueioCfg.senhaHash);
+            };
+            ['subview-title', 'sub-category-title'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) new MutationObserver(atualizarVisibilidade).observe(el, { childList: true, characterData: true, subtree: true });
+            });
+            window.__bloqAtualizarBtn = atualizarVisibilidade;
+            atualizarVisibilidade();
+        })();
+
+        /* ---- pedir senha ---- */
+        function bloqPedirSenha(titulo, msg) {
+            return new Promise(resolve => {
+                const ov = document.getElementById('modal-senha-acao');
+                const inp = document.getElementById('senha-acao-input');
+                const erro = document.getElementById('senha-acao-erro');
+                document.getElementById('senha-acao-titulo').innerText = titulo || 'Senha necessária';
+                document.getElementById('senha-acao-msg').innerText = msg || 'Esta ação está protegida. Introduza a senha para continuar.';
+                inp.value = ''; erro.innerText = '';
+                const ok = document.getElementById('senha-acao-ok'), cancel = document.getElementById('senha-acao-cancelar');
+                const fechar = (res) => {
+                    ok.onclick = cancel.onclick = inp.onkeydown = null;
+                    ov.classList.remove('active'); clearTimeout(ov._t); ov._t = setTimeout(() => { ov.style.display = 'none'; }, 300);
+                    resolve(res);
+                };
+                const confirmar = async () => {
+                    ok.disabled = true;
+                    const h = await bloqHash(inp.value, bloqueioCfg.salt || '');
+                    ok.disabled = false;
+                    if (h === bloqueioCfg.senhaHash) fechar(true);
+                    else { erro.innerText = 'Senha incorreta.'; inp.value = ''; inp.focus(); }
+                };
+                ok.onclick = confirmar; cancel.onclick = () => fechar(false);
+                inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); confirmar(); } else if (e.key === 'Escape') fechar(false); };
+                clearTimeout(ov._t); ov.style.display = 'flex'; setTimeout(() => { ov.classList.add('active'); inp.focus(); }, 10);
+            });
+        }
+
+        // Executa fn() já, ou só depois de a senha estar certa, se a ação estiver bloqueada
+        function exigirSenhaPara(acao, fn) {
+            if (bloqueioCarregado) {
+                if (!bloqAcaoAtiva(acao)) return fn();
+                return bloqPedirSenha().then(ok => { if (ok) return fn(); });
+            }
+            return bloqCarregarSeNecessario().then(() => {
+                if (!bloqAcaoAtiva(acao)) return fn();
+                return bloqPedirSenha().then(ok => { if (ok) return fn(); });
+            });
+        }
+
+        /* ---- janela do cadeado ---- */
+        window.abrirBloqueioAcoes = async function() {
+            await bloqCarregarSeNecessario();
+            if (bloqueioCfg.senhaHash) {
+                const ok = await bloqPedirSenha('Senha necessária', 'Introduza a senha atual para alterar o bloqueio.');
+                if (!ok) return;
+            }
+            const tem = !!bloqueioCfg.senhaHash;
+            document.getElementById('bloq-lista').innerHTML = BLOQ_ACOES.map(a => {
+                const v = (bloqueioCfg.acoes || {})[a.chave];
+                const on = v === undefined ? a.padrao : !!v;
+                return `<div class="bloq-linha"><div><strong>${a.nome}</strong>${a.desc ? `<span class="d">${a.desc}</span>` : ''}</div><label class="bloq-sw"><input type="checkbox" data-acao="${a.chave}" ${on ? 'checked' : ''}><i></i></label></div>`;
+            }).join('');
+            document.getElementById('bloq-lbl-nova').innerText = tem ? 'Alterar senha geral (deixe em branco para manter)' : 'Definir senha geral';
+            document.getElementById('bloq-nova').value = ''; document.getElementById('bloq-conf').value = '';
+            document.getElementById('bloq-erro').innerText = '';
+            document.getElementById('bloq-remover').style.display = tem ? '' : 'none';
+            mostrarOverlay('modal-bloqueio');
+        }
+        window.fecharBloqueioAcoes = function() { ocultarOverlay('modal-bloqueio'); }
+        window.salvarBloqueioAcoes = async function() {
+            const nova = document.getElementById('bloq-nova').value, conf = document.getElementById('bloq-conf').value;
+            const erro = document.getElementById('bloq-erro'); erro.innerText = '';
+            const acoes = {};
+            document.querySelectorAll('#bloq-lista input[data-acao]').forEach(i => { acoes[i.dataset.acao] = i.checked; });
+            let { senhaHash, salt } = bloqueioCfg;
+            if (nova || conf || !senhaHash) {
+                if (nova.length < 4) { erro.innerText = 'A senha deve ter pelo menos 4 caracteres.'; return; }
+                if (nova !== conf) { erro.innerText = 'As senhas não coincidem.'; return; }
+                salt = bloqNovoSalt(); senhaHash = await bloqHash(nova, salt);
+            }
+            const btn = document.getElementById('bloq-salvar'); btn.disabled = true;
+            try {
+                await setDoc(doc(db, BLOQ_DOC[0], BLOQ_DOC[1]), { senhaHash, salt, acoes, atualizadoEm: new Date().toISOString() });
+                bloqueioCfg = { senhaHash, salt, acoes }; bloqueioCarregado = true;
+                fecharBloqueioAcoes(); window.__bloqAtualizarBtn();
+                mostrarAlertaCustomizado('Bloqueio guardado.', 'Sucesso');
+            } catch (e) { erro.innerText = 'Não foi possível guardar. Tente novamente.'; } finally { btn.disabled = false; }
+        }
+        window.removerSenhaBloqueio = async function() {
+            if (!window.confirm('Remover a senha? Nenhuma ação ficará bloqueada.')) return;
+            try {
+                await setDoc(doc(db, BLOQ_DOC[0], BLOQ_DOC[1]), { senhaHash: '', salt: '', acoes: bloqueioCfg.acoes || {}, atualizadoEm: new Date().toISOString() });
+                bloqueioCfg = { senhaHash: '', salt: '', acoes: bloqueioCfg.acoes || {} };
+                fecharBloqueioAcoes(); window.__bloqAtualizarBtn();
+                mostrarAlertaCustomizado('Senha removida. Nenhuma ação está bloqueada.', 'Sucesso');
+            } catch (e) { document.getElementById('bloq-erro').innerText = 'Não foi possível remover.'; }
+        };
+
+        /* ---- liga o bloqueio às funções existentes (as originais continuam intactas) ---- */
+        (function () {
+            const proteger = (nome, acao) => {
+                const orig = window[nome];
+                if (typeof orig !== 'function') return;
+                window[nome] = function (...args) { return exigirSenhaPara(acao, () => orig.apply(this, args)); };
+            };
+            // Eliminar: reaproveita a janela de confirmação original, só depois da senha
+            const origPrepararExclusao = window.prepararExclusao;
+            window.prepararExclusao = function (id) { return exigirSenhaPara('eliminar', () => origPrepararExclusao(id)); };
+            window.prepararExclusaoEspecial = function (colecao, id) {
+                return exigirSenhaPara('eliminar', () => { window.confirmarExclusaoColecaoForcada = colecao; origPrepararExclusao(id); });
+            };
+            proteger('eliminarTarefaAvenca', 'eliminar');
+            ['abrirEdicao', 'abrirEdicaoEspecial', 'editarDocumento', 'editarRegistoAvenca', 'abrirEditorGrupo', 'sdEditar', 'calEditar'].forEach(n => proteger(n, 'editar'));
+            proteger('anularDocumento', 'anular');
+            proteger('recusarProForma', 'recusar');
+            proteger('cancelarAvenca', 'cancelar_avenca');
+        })();
 
         document.addEventListener('DOMContentLoaded', () => { renderDropdownStructure(); });
     </script>
