@@ -1293,12 +1293,12 @@
 
         function renderDropdownStructure() {
             const dropdown = document.getElementById('options-dropdown'); dropdown.innerHTML = '';
-            const subCategorias = sistemaModulos[categoriaAtiva]; const abaAtual = document.getElementById('subview-title').innerText;
+            const subCategorias = sistemaModulos[categoriaAtiva]; const abaAtual = document.getElementById('subview-title').innerText; const subAtual = document.getElementById('sub-category-title').innerText;
 
             for (const subTitulo in subCategorias) {
                 const titleDiv = document.createElement('div'); titleDiv.className = 'dropdown-section-title'; titleDiv.innerText = subTitulo; dropdown.appendChild(titleDiv);
                 subCategorias[subTitulo].filter(aba => temPermissao(categoriaAtiva, subTitulo, aba)).forEach(aba => {
-                    const btn = document.createElement('button'); btn.className = `dropdown-item ${aba === abaAtual ? 'active' : ''}`; btn.innerText = aba;
+                    const btn = document.createElement('button'); btn.className = `dropdown-item ${subTitulo === subAtual && aba === abaAtual ? 'active' : ''}`; btn.innerText = aba;
                     btn.onclick = function() { updateContentView(categoriaAtiva, subTitulo, aba); dropdown.classList.remove('active'); };
                     dropdown.appendChild(btn);
                 });
