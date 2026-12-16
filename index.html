@@ -1108,7 +1108,7 @@
         const NOVAS_COLECOES = [
             'Armazéns',
             'Faturas', 'FaturasSimplificadas', 'FaturasRecibo', 'GuiaRemessa', 'Fichas de Serviço',
-            'Faturas pro forma', 'Avenças', 'RecibosVenda', 'NotasCreditoVenda', 'Devoluções Pagamento',
+            'Faturas pro forma', 'Orçamentos', 'Avenças', 'RecibosVenda', 'NotasCreditoVenda', 'Devoluções Pagamento',
             'NotasEncomendaFornecedor', 'FaturasFornecedor', 'FaturasSimplificadasFornecedor',
             'NotasCreditoFornecedor', 'NotasDevolucaoFornecedor', 'RecibosFornecedor', 'Pedidos de Garantia',
             'Nota de Quebra', 'MovimentosInventario',
@@ -2125,7 +2125,7 @@
         function botoesDoc(chave, item) {
             const cfgBD = DOCUMENTOS_REGISTRY[chave] || {};
             const ic = (p) => `<svg viewBox="0 0 24 24"><path d="${p}"></path></svg>`;
-            return `<button class="btn-action btn-edit" onclick="event.stopPropagation(); imprimirDocumento('${chave}','${item.id}')" title="Ver / Imprimir / PDF">${ic('M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z')}</button>`
+            return `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfgBD.impressaoFn ? `${cfgBD.impressaoFn}('${item.id}')` : `imprimirDocumento('${chave}','${item.id}')`}" title="Ver / Imprimir / PDF">${ic('M6 9V2h12v7M6 18H4a2 2 0 0 1 2-2v-5a2 2 0 0 1-2-2h-2M6 14h12v8H6z')}</button>`
                 + (cfgBD.edicao && item.status !== 'Anulada' && item.status !== 'Convertido' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); editarDocumento('${chave}','${item.id}')" title="Editar">${SVG_EDIT}</button>` : '')
                 + (item.status !== 'Anulada' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); anularDocumento('${chave}','${item.id}')" title="Anular">${ic('M18 6L6 18M6 6l12 12')}</button>` : '');
         }
@@ -2381,7 +2381,7 @@
                     [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                         html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)">
                             <td>${escapeHTML(item.numero)}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}</td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(item.status)}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
-                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
+                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.recusarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); ${cfg.recusarFn}('${item.id}')" title="Marcar como recusado"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
                         </tr>
                         <tr id="det-${item.id}" class="details-row"><td colspan="${(cfg.exigeCliente ? 7 : 6) + (cfg.materialRotulo ? 1 : 0)}" style="padding:10px 20px;">${detalheItensHtml(item)}${anexoPagamentosHtml(item)}</td></tr>`;
                     });
@@ -2787,6 +2787,18 @@
             collection: 'Faturas pro forma', singular: 'Fatura pro forma', prefixo: 'PF',
             exigeCliente: true, movimentoStock: 'nenhum', statusInicial: 'Em Aberto', converterFn: 'converterProFormaEmFatura', orcamentoFn: 'gerarOrcamentoProForma', precoSelecionavel: 'venda'
         });
+        registrarDocumentoComItens('Orçamentos', {
+            collection: 'Orçamentos', singular: 'Orçamento', prefixo: 'ORC', exigeCliente: true,
+            movimentoStock: 'nenhum', statusInicial: 'Em Aberto', precoSelecionavel: 'venda',
+            impressaoFn: 'imprimirOrcamento', converterFn: 'converterOrcamentoEmFatura', recusarFn: 'recusarOrcamento'
+        });
+        window.imprimirOrcamento = function(id) { window._orcamentoColecaoAtual = 'Orçamentos'; gerarOrcamentoProForma(id); };
+        window.converterOrcamentoEmFatura = async function(id) {
+            const o = (dadosCadastrados['Orçamentos'] || []).find(x => x.id === id); if (!o) return;
+            try { const numero = await proximoNumeroDocumento('Faturas','FT'); await addDoc(collection(db,'Faturas'), { numero, data:hojeISO(), clienteId:o.clienteId, clienteNome:o.clienteNome, itens:o.itens||[], subtotal:o.subtotal||o.total, desconto:Number(o.desconto)||0, total:o.total, vendedorId:o.vendedorId||null, vendedorNome:o.vendedorNome||'', status:'Pendente', origemOrcamentoId:o.id, criadoEm:new Date().toISOString() }); await aplicarMovimentoStock(o.itens||[],'saida'); await updateDoc(doc(db,'Orçamentos',id),{status:'Convertido',convertidoEm:new Date().toISOString()}); mostrarAlertaCustomizado('Orçamento convertido em fatura e stock atualizado!','Sucesso'); } catch(e) { mostrarAlertaCustomizado('Erro ao converter o orçamento em fatura.','Erro'); }
+        };
+        window.recusarOrcamento = async function(id) { if (!confirm('Marcar este orçamento como recusado?')) return; try { await updateDoc(doc(db,'Orçamentos',id),{status:'Recusado',recusadoEm:new Date().toISOString()}); mostrarAlertaCustomizado('Orçamento marcado como recusado.','Sucesso'); } catch(e) { mostrarAlertaCustomizado('Erro ao atualizar o orçamento.','Erro'); } };
+
         window.converterProFormaEmFatura = async function(proFormaId) {
             const pf = dadosCadastrados['Faturas pro forma'].find(p => p.id === proFormaId);
             if (!pf) return;
@@ -2811,7 +2823,9 @@
         }
 
         window.gerarOrcamentoProForma = function(proFormaId) {
-            const pf = dadosCadastrados['Faturas pro forma'].find(p => p.id === proFormaId);
+            const colecaoOrc = window._orcamentoColecaoAtual || 'Faturas pro forma';
+            const pf = (dadosCadastrados[colecaoOrc] || []).find(p => p.id === proFormaId);
+            window._orcamentoColecaoAtual = null;
             if (!pf) return;
             const emp = dadosEmpresa || {};
             const cli = dadosCadastrados['Clientes'].find(c => c.id === pf.clienteId) || {};
