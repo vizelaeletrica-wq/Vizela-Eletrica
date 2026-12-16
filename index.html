@@ -717,7 +717,14 @@
         .zoom-btn:hover:not(:disabled) { background: rgba(255,255,255,.2); border-color: var(--primary); }
         .zoom-btn:disabled { opacity: .35; cursor: default; }
         #zoom-pct { min-width: 46px; }
-    </style>
+    
+        /* Dashboard analítico */
+        .dash-wrap{padding:26px 30px 42px;max-width:1380px;margin:0 auto;color:var(--ink,#111827)}
+        .dash-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px}.dash-head h2{margin:3px 0 5px;font-size:1.65rem;letter-spacing:-.03em}.dash-head p{margin:0;color:var(--text-muted);font-size:.82rem}.dash-eyebrow{font-size:.68rem;font-weight:800;letter-spacing:.14em;color:var(--primary,#f5a623)}
+        .dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.dash-kpi{background:#fff;border:1px solid #e8ebef;border-radius:12px;padding:16px 17px;box-shadow:0 2px 10px rgba(17,24,39,.035)}.dash-kpi-label{font-size:.76rem;color:#687386;font-weight:600}.dash-kpi-value{font-size:1.35rem;font-weight:800;margin:8px 0 4px;color:#172033}.dash-kpi-sub{font-size:.7rem;color:#9aa3b1}.dash-pos{color:#15803d!important}.dash-warn{color:#b45309!important}
+        .dash-grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-bottom:16px}.dash-panel{background:#fff;border:1px solid #e8ebef;border-radius:12px;padding:17px;box-shadow:0 2px 10px rgba(17,24,39,.035);min-width:0}.dash-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.dash-panel-head h3{margin:0;font-size:.95rem}.dash-panel-head span{display:block;color:#9aa3b1;font-size:.72rem;margin-top:4px}.dash-link{border:0;background:none;color:#a46d00;font-size:.75rem;font-weight:700;cursor:pointer;padding:3px}.dash-chart{height:164px;display:flex;align-items:flex-end;gap:16px;padding:8px 6px 0;border-bottom:1px solid #edf0f3}.dash-barra-col{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.dash-barra{width:min(34px,65%);min-height:4px;background:linear-gradient(180deg,#f6ba4b,#e79a20);border-radius:6px 6px 2px 2px}.dash-barra-valor{font-size:.62rem;color:#8b95a3;white-space:nowrap}.dash-barra-legenda{font-size:.7rem;color:#7a8493}.dash-alertas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dash-alertas button{border:1px solid #edf0f3;background:#fafbfc;border-radius:9px;padding:12px;text-align:left;cursor:pointer;transition:.15s}.dash-alertas button:hover{border-color:#f0b43c;background:#fffaf0}.dash-alertas strong{display:block;font-size:1.2rem;color:#172033}.dash-alertas span{display:block;color:#768194;font-size:.7rem;margin-top:3px}.dash-table-wrap{overflow:auto}.dash-table{width:100%;border-collapse:collapse;font-size:.76rem}.dash-table th{color:#9aa3b1;font-size:.67rem;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:6px 4px;border-bottom:1px solid #edf0f3}.dash-table td{padding:9px 4px;border-bottom:1px solid #f0f2f5;color:#374151}.dash-table .r,.dash-num{text-align:right}.dash-evento{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f0f2f5;cursor:pointer}.dash-evento:last-child{border-bottom:0}.dash-evento-data{min-width:82px;color:#a46d00;font-size:.72rem;font-weight:700}.dash-evento strong{display:block;font-size:.78rem}.dash-evento span{display:block;color:#8b95a3;font-size:.7rem;margin-top:3px}.dash-vazio{padding:18px 4px;color:#9aa3b1;font-size:.76rem}.dash-footer{display:flex;gap:22px;flex-wrap:wrap;color:#8993a2;font-size:.74rem;padding:4px 2px}.dash-footer strong{color:#303b4d;font-size:.9rem;margin-right:3px}
+        @media(max-width:900px){.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-grid-2{grid-template-columns:1fr}.dash-wrap{padding:20px 16px 30px}}
+</style>
 </head>
 <body>
 
@@ -5449,30 +5456,35 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         window.irParaTela = irParaTela;
 
         TELAS_ESPECIAIS['Painel'] = {
-            dependeDe: ['Eventos Programados'],
+            dependeDe: ['Eventos Programados','Faturas','FaturasSimplificadas','FaturasRecibo','FaturasFornecedor','FaturasSimplificadasFornecedor','Clientes','Fornecedores','Vendedores','Artigos','Fichas de Serviço','Orçamentos','Nota de Quebra'],
             render: function(display) {
-                const h = new Date(); const hoje = calDataIso(h.getFullYear(), h.getMonth(), h.getDate());
-                const proximos = calEventos().filter(e => e.data >= hoje)
-                    .sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || ''))).slice(0, 5);
-                const podeAgenda = temPermissao('Dashboard', 'Agenda', 'Calendário');
-                const lista = proximos.length
-                    ? proximos.map(e => `<div class="cal-linha" ${podeAgenda ? `onclick="irParaTela('Dashboard','Agenda','Calendário'); setTimeout(() => calAbrirEvento('${e.id}'), 50);"` : ''}>
-                        <strong>${calFormatarDataLonga(e.data)}</strong> · ${escapeHTML(e.hora || '-')} — ${escapeHTML(e.titulo || '')}
-                        <span style="color:var(--text-muted);"> · ${escapeHTML(e.lugar || 'sem lugar')}</span></div>`).join('')
-                    : `<div style="color:var(--text-muted);">Nenhum evento a partir de hoje.</div>`;
+                const h = new Date(), ano = h.getFullYear(), mes = h.getMonth();
+                const isoHoje = hojeISO();
+                const vendas = finMovsVendas().filter(m => m.data && finAnoDe(m.data) === ano);
+                const compras = finMovsCompras().filter(m => m.data && finAnoDe(m.data) === ano);
+                const vendasMes = vendas.filter(m => finMesDe(m.data) === mes).reduce((t,m) => t + finNum(m.valor), 0);
+                const vendasAno = vendas.reduce((t,m) => t + finNum(m.valor), 0);
+                const comprasMes = compras.filter(m => finMesDe(m.data) === mes).reduce((t,m) => t + finNum(m.valor), 0);
+                const pendVendas = [...(dadosCadastrados['Faturas']||[]),...(dadosCadastrados['FaturasSimplificadas']||[]),...(dadosCadastrados['FaturasRecibo']||[])].filter(d => d.status === 'Pendente').reduce((t,d) => t + Math.max(0,finNum(d.total)-finNum(d.valorPago)),0);
+                const pendCompras = [...(dadosCadastrados['FaturasFornecedor']||[]),...(dadosCadastrados['FaturasSimplificadasFornecedor']||[])].filter(d => d.status === 'Pendente').reduce((t,d) => t + Math.max(0,finNum(d.total)-finNum(d.valorPago)),0);
+                const baixoStock = (dadosCadastrados['Artigos']||[]).filter(a => !a.semStock && a.stockMinimo != null && a.stockMinimo !== '' && Number(a.stock) <= Number(a.stockMinimo));
+                const obrasAbertas = (dadosCadastrados['Fichas de Serviço']||[]).filter(o => o.status !== 'Concluído');
+                const orcAbertos = (dadosCadastrados['Orçamentos']||[]).filter(o => o.status === 'Em Aberto');
+                const proximos = calEventos().filter(e => e.data >= isoHoje).sort((x,y) => (x.data+(x.hora||'')).localeCompare(y.data+(y.hora||''))).slice(0,5);
+                const podeAgenda = temPermissao('Dashboard','Agenda','Calendário');
+                const eventosHtml = proximos.length ? proximos.map(e => `<div class="dash-evento" ${podeAgenda ? `onclick="irParaTela('Dashboard','Agenda','Calendário'); setTimeout(() => calAbrirEvento('${e.id}'), 50);"` : ''}><div class="dash-evento-data">${calFormatarDataLonga(e.data)}</div><div><strong>${escapeHTML(e.titulo || 'Evento')}</strong><span>${escapeHTML(e.hora || '')}${e.lugar ? ' · ' + escapeHTML(e.lugar) : ''}</span></div></div>`).join('') : `<div class="dash-vazio">Nenhum evento próximo.</div>`;
+                const ultimos = [...vendas].sort((x,y) => (y.data||'').localeCompare(x.data||'')).slice(0,5);
+                const docsHtml = ultimos.length ? ultimos.map(m => `<tr><td>${formatDataPt(m.data)}</td><td>${escapeHTML(m.doc?.numero || '-')}</td><td>${escapeHTML(m.entNome || 'Consumidor')}</td><td class="dash-num">${formatMoeda(m.valor)}</td></tr>`).join('') : `<tr><td colspan="4" class="dash-vazio">Sem vendas registadas este ano.</td></tr>`;
+                const meses = Array.from({length:6},(_,i) => { const d = new Date(ano, mes - 5 + i, 1); const mm = d.getMonth(), aa = d.getFullYear(); const val = finMovsVendas().filter(x => finAnoDe(x.data)===aa && finMesDe(x.data)===mm).reduce((t,x)=>t+finNum(x.valor),0); return {nome:MESES_PT[mm].slice(0,3),val}; });
+                const maxMes = Math.max(...meses.map(x=>x.val),1);
+                const barras = meses.map(x => `<div class="dash-barra-col"><div class="dash-barra-valor">${x.val > 0 ? formatMoeda(x.val).replace(' €','') : '–'}</div><div class="dash-barra" style="height:${Math.max(4,Math.round(x.val/maxMes*100))}%;"></div><div class="dash-barra-legenda">${x.nome}</div></div>`).join('');
+                const kpi = (label,val,sub,cls='') => `<div class="dash-kpi"><div class="dash-kpi-label">${label}</div><div class="dash-kpi-value ${cls}">${val}</div><div class="dash-kpi-sub">${sub}</div></div>`;
                 display.style.textAlign = 'left'; display.style.padding = '0';
-                display.innerHTML = `
-                    <div class="dash-grid">
-                        <div class="dash-card">
-                            <div class="dash-card-titulo">Eventos</div>
-                            <div class="dash-card-num">${calEventos().length}</div>
-                            <div class="dash-card-sub">Próximos: ${proximos.length}</div>
-                        </div>
-                    </div>
-                    <div class="view-card" style="text-align:left; margin-top:18px;">
-                        <h3 style="margin-bottom:12px; color:var(--text-dark);">Próximos eventos</h3>
-                        ${lista}
-                    </div>`;
+                display.innerHTML = `<div class="dash-wrap"><div class="dash-head"><div><div class="dash-eyebrow">VISÃO GERAL</div><h2>Desempenho do negócio</h2><p>${MESES_PT[mes]} de ${ano} · informação atualizada com os registos do sistema</p></div><button class="btn-cancelar" type="button" onclick="irParaTela('Financeiro','Volumes','Volume por Cliente')">Ver análise completa</button></div>
+                    <div class="dash-kpis">${kpi('Vendas no mês',formatMoeda(vendasMes),'vendas registadas em '+MESES_PT[mes])}${kpi('Vendas no ano',formatMoeda(vendasAno),'total acumulado de '+ano,'dash-pos')}${kpi('Por receber',formatMoeda(pendVendas),'faturas de clientes pendentes',pendVendas>0?'dash-warn':'dash-pos')}${kpi('Compras no mês',formatMoeda(comprasMes),'compras registadas em '+MESES_PT[mes])}</div>
+                    <div class="dash-grid-2"><section class="dash-panel"><div class="dash-panel-head"><div><h3>Vendas — últimos 6 meses</h3><span>Volume mensal com IVA</span></div></div><div class="dash-chart">${barras}</div></section><section class="dash-panel"><div class="dash-panel-head"><div><h3>Alertas de operação</h3><span>Pontos que merecem atenção</span></div></div><div class="dash-alertas"><button onclick="irParaTela('Tabelas','Stocks','Controlo de stocks')"><strong>${baixoStock.length}</strong><span>artigo(s) com stock baixo</span></button><button onclick="irParaTela('Documentos','Outros Documentos','Folha de Obra')"><strong>${obrasAbertas.length}</strong><span>folha(s) de obra em aberto</span></button><button onclick="irParaTela('Orçamentos','Orçamentos','Orçamentos')"><strong>${orcAbertos.length}</strong><span>orçamento(s) em aberto</span></button><button onclick="irParaTela('Documentos','Fornecedores','Faturas')"><strong>${formatMoeda(pendCompras)}</strong><span>por pagar a fornecedores</span></button></div></section></div>
+                    <div class="dash-grid-2"><section class="dash-panel"><div class="dash-panel-head"><div><h3>Vendas recentes</h3><span>Documentos emitidos em ${ano}</span></div><button class="dash-link" onclick="irParaTela('Documentos','Venda','Faturas')">Abrir vendas</button></div><div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>Data</th><th>Documento</th><th>Cliente</th><th class="r">Total</th></tr></thead><tbody>${docsHtml}</tbody></table></div></section><section class="dash-panel"><div class="dash-panel-head"><div><h3>Agenda próxima</h3><span>Compromissos e tarefas</span></div><button class="dash-link" onclick="irParaTela('Dashboard','Agenda','Calendário')">Calendário</button></div><div>${eventosHtml}</div></section></div>
+                    <div class="dash-footer"><span><strong>${(dadosCadastrados['Clientes']||[]).length}</strong> clientes</span><span><strong>${(dadosCadastrados['Fornecedores']||[]).length}</strong> fornecedores</span><span><strong>${(dadosCadastrados['Vendedores']||[]).length}</strong> vendedores</span><span><strong>${(dadosCadastrados['Artigos']||[]).length}</strong> artigos</span></div></div>`;
             }
         };
 
