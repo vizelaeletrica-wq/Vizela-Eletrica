@@ -6161,8 +6161,22 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         window.consultaMudar = function(c,v) { CONSULTAS_ESTADO[c] = c==='ano' ? Number(v) : v; const cat=document.getElementById('sub-category-title').innerText, aba=document.getElementById('subview-title').innerText; updateContentView('Consultas',cat,aba); };
         function consultaTabela(thead, rows, vazio='Sem registos para o período selecionado.') { return `<div class="fin-tbl-wrap"><table class="fin-tbl"><thead><tr>${thead.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${thead.length}" class="fin-vazio">${vazio}</td></tr>`}</tbody></table></div>`; }
         function consultaKpis(items) { return `<div class="fin-kpis">${items.map(x=>`<div class="fin-kpi"><div class="fin-kpi-val">${x.v}</div><div class="fin-kpi-label">${x.l}</div></div>`).join('')}</div>`; }
+        window.imprimirConsultaAtual = function() {
+            const pagina = document.querySelector('#content-display .fin-pg');
+            if (!pagina) { mostrarAlertaCustomizado('Abra uma consulta antes de imprimir.', 'Atenção'); return; }
+            const emp = dadosEmpresa || {}, nomeEmp = escapeHTML(emp.nome || emp.empresa || 'TECNOWATT');
+            const titulo = document.getElementById('subview-title')?.innerText || 'Consulta';
+            const periodo = CONSULTAS_ESTADO.mes === '' ? `Ano ${CONSULTAS_ESTADO.ano}` : `${FIN_MESES[Number(CONSULTAS_ESTADO.mes)]} ${CONSULTAS_ESTADO.ano}`;
+            const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHTML(titulo)}</title><style>${FIN_CSS}
+                *{box-sizing:border-box}html,body{background:#fff}body{font-family:'Segoe UI',Arial,sans-serif;margin:0;padding:28px 34px;color:#111827;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .pdf-cab{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111827;padding-bottom:14px;margin-bottom:24px}.pdf-cab .e{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#6b7280;margin-bottom:6px}.pdf-cab h1{font-size:21px;margin:0}.pdf-cab .d{text-align:right;font-size:11px;color:#6b7280;line-height:1.6}
+                .fin-pg{padding:0;max-width:none}.fin-card,.fin-kpi{break-inside:avoid}.fin-kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px}.fin-kpi{padding:14px 16px}.fin-kpi .v{font-size:1.25rem}.fin-tbl{font-size:.72rem}.fin-tbl td,.fin-tbl th{padding:5px 7px}.pdf-rod{margin-top:26px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:10px;color:#9ca3af;display:flex;justify-content:space-between}
+                </style></head><body><div class="pdf-cab"><div><div class="e">${nomeEmp}</div><h1>${escapeHTML(titulo)}</h1></div><div class="d">${escapeHTML(periodo)}<br>Gerado em ${formatDataPt(hojeISO())}</div></div>${pagina.outerHTML}<div class="pdf-rod"><span>${nomeEmp}</span><span>Consultas do sistema</span></div></body></html>`;
+            abrirPreVisualizacao(html, titulo);
+        };
         function consultaRender(display, nome) {
             const anos=consultaAnos(), vendas=consultaDocs(CONSULTAS_VENDAS).filter(consultaPeriodo), compras=consultaDocs(CONSULTAS_COMPRAS).filter(consultaPeriodo);
+            definirAcoesCabecalho([{ rot: 'Imprimir', titulo: 'Imprimir esta consulta', onclick: 'imprimirConsultaAtual()', icone: 'print', estilo: 'escuro' }]);
             display.style.textAlign='left'; display.style.padding='0';
             let html=`<div class="fin-pg">${consultaCabecalho(nome,anos)}`;
             if (nome==='Extrato de Vendas' || nome==='Extrato de Compras') {
