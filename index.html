@@ -2132,7 +2132,7 @@
         function botoesDoc(chave, item) {
             const cfgBD = DOCUMENTOS_REGISTRY[chave] || {};
             const ic = (p) => `<svg viewBox="0 0 24 24"><path d="${p}"></path></svg>`;
-            return `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfgBD.impressaoFn ? `${cfgBD.impressaoFn}('${item.id}')` : `imprimirDocumento('${chave}','${item.id}')`}" title="Ver / Imprimir / PDF">${ic('M6 9V2h12v7M6 18H4a2 2 0 0 1 2-2v-5a2 2 0 0 1-2-2h-2M6 14h12v8H6z')}</button>`
+            return `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfgBD.impressaoFn ? `${cfgBD.impressaoFn}('${item.id}')` : `imprimirDocumento('${chave}','${item.id}')`}" title="Ver / Imprimir / PDF">${ic('M6 9V3h12v6M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1M7 14h10v7H7zM10 17h4M17.5 12h.01')}</button>`
                 + (cfgBD.edicao && item.status !== 'Anulada' && item.status !== 'Convertido' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); editarDocumento('${chave}','${item.id}')" title="Editar">${SVG_EDIT}</button>` : '')
                 + (item.status !== 'Anulada' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); anularDocumento('${chave}','${item.id}')" title="Anular">${ic('M18 6L6 18M6 6l12 12')}</button>` : '');
         }
@@ -3210,7 +3210,7 @@ tbody tr:nth-child(even){background:#fafafa}
                 display.style.textAlign = 'left'; display.style.padding = '0';
                 let html = barraRecibos('cliente', lista, 'clienteNome') + `<table class="elegant-table"><thead><tr><th>Número</th><th>Cliente</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
                 [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
-                    html += `<tr><td>${escapeHTML(item.numero)}${item.parcial ? ' <span class="badge badge-warning">Parcial</span>' : ''}</td><td>${escapeHTML(item.clienteNome || '-')}</td><td>${escapeHTML(item.faturaNumero)}</td><td>${formatMoeda(item.total)}</td><td>${escapeHTML(item.modoPagamento || '-')}</td><td>${formatDataPt(item.data)}</td><td><div class="action-buttons"><button class="btn-action btn-edit" onclick="imprimirRecibo('RecibosVenda','${item.id}')" title="Ver / Imprimir / PDF"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"></path></svg></button></div></td></tr>`;
+                    html += `<tr><td>${escapeHTML(item.numero)}${item.parcial ? ' <span class="badge badge-warning">Parcial</span>' : ''}</td><td>${escapeHTML(item.clienteNome || '-')}</td><td>${escapeHTML(item.faturaNumero)}</td><td>${formatMoeda(item.total)}</td><td>${escapeHTML(item.modoPagamento || '-')}</td><td>${formatDataPt(item.data)}</td><td><div class="action-buttons"><button class="btn-action btn-edit" onclick="imprimirRecibo('RecibosVenda','${item.id}')" title="Ver / Imprimir / PDF"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1M7 14h10v7H7zM10 17h4M17.5 12h.01"></path></svg></button></div></td></tr>`;
                 });
                 html += `</tbody></table>`;
                 display.innerHTML = html;
@@ -3408,7 +3408,7 @@ tbody tr:nth-child(even){background:#fafafa}
                 display.style.textAlign = 'left'; display.style.padding = '0';
                 let html = barraRecibos('fornecedor', lista, 'fornecedorNome') + `<table class="elegant-table"><thead><tr><th>Número</th><th>Fornecedor</th><th>Fatura de Origem</th><th>Total</th><th>Modo</th><th>Data</th><th style="width:80px;">Ações</th></tr></thead><tbody>`;
                 [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
-                    html += `<tr><td>${escapeHTML(item.numero)}${item.parcial ? ' <span class="badge badge-warning">Parcial</span>' : ''}</td><td>${escapeHTML(item.fornecedorNome || '-')}</td><td>${escapeHTML(item.faturaNumero)}</td><td>${formatMoeda(item.total)}</td><td>${escapeHTML(item.modoPagamento || '-')}</td><td>${formatDataPt(item.data)}</td><td><div class="action-buttons"><button class="btn-action btn-edit" onclick="imprimirRecibo('RecibosFornecedor','${item.id}')" title="Ver / Imprimir / PDF"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"></path></svg></button></div></td></tr>`;
+                    html += `<tr><td>${escapeHTML(item.numero)}${item.parcial ? ' <span class="badge badge-warning">Parcial</span>' : ''}</td><td>${escapeHTML(item.fornecedorNome || '-')}</td><td>${escapeHTML(item.faturaNumero)}</td><td>${formatMoeda(item.total)}</td><td>${escapeHTML(item.modoPagamento || '-')}</td><td>${formatDataPt(item.data)}</td><td><div class="action-buttons"><button class="btn-action btn-edit" onclick="imprimirRecibo('RecibosFornecedor','${item.id}')" title="Ver / Imprimir / PDF"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1M7 14h10v7H7zM10 17h4M17.5 12h.01"></path></svg></button></div></td></tr>`;
                 });
                 html += `</tbody></table>`;
                 display.innerHTML = html;
@@ -4032,7 +4032,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
                     <td><div class="action-buttons">
                         <button class="btn-action" onclick="sdEditar('${item.id}')" title="Editar título e palavras-chave"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></button>
                         <button class="btn-action" onclick="sdVisualizar('${item.id}')" title="Visualizar"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
-                        <button class="btn-action" onclick="sdImprimirPorId('${item.id}')" title="Imprimir"><svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+                        <button class="btn-action" onclick="sdImprimirPorId('${item.id}')" title="Imprimir"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1M7 14h10v7H7zM10 17h4M17.5 12h.01"></path></svg></button>
                         ${botaoExcluirNovo(SD_COL, item.id)}
                     </div></td></tr>`;
             });
@@ -4819,7 +4819,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         const ICONES_HD = {
             excel: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>',
             pdf: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 15 15"/><line x1="12" y1="11" x2="12" y2="18"/></svg>',
-            print: '<svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>'
+            print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1M7 14h10v7H7zM10 17h4M17.5 12h.01"></path></svg>'
         };
         window.definirAcoesCabecalho = function(lista) {
             const el = document.getElementById('header-acoes'); if (!el) return;
