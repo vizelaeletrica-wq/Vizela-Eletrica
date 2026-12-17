@@ -6167,11 +6167,19 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
             const emp = dadosEmpresa || {}, nomeEmp = escapeHTML(emp.nome || emp.empresa || 'TECNOWATT');
             const titulo = document.getElementById('subview-title')?.innerText || 'Consulta';
             const periodo = CONSULTAS_ESTADO.mes === '' ? `Ano ${CONSULTAS_ESTADO.ano}` : `${FIN_MESES[Number(CONSULTAS_ESTADO.mes)]} ${CONSULTAS_ESTADO.ano}`;
+            const paginaImpressao = pagina.cloneNode(true);
+            paginaImpressao.querySelectorAll('.fin-bar .g select').forEach(sel => {
+                const etiqueta = document.createElement('span');
+                etiqueta.className = 'fin-sel';
+                etiqueta.textContent = sel.options[sel.selectedIndex]?.textContent || '';
+                etiqueta.style.cssText = 'display:inline-flex;align-items:center;min-height:32px;cursor:default;';
+                sel.replaceWith(etiqueta);
+            });
             const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHTML(titulo)}</title><style>${FIN_CSS}
                 *{box-sizing:border-box}html,body{background:#fff}body{font-family:'Segoe UI',Arial,sans-serif;margin:0;padding:28px 34px;color:#111827;-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 .pdf-cab{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111827;padding-bottom:14px;margin-bottom:24px}.pdf-cab .e{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#6b7280;margin-bottom:6px}.pdf-cab h1{font-size:21px;margin:0}.pdf-cab .d{text-align:right;font-size:11px;color:#6b7280;line-height:1.6}
                 .fin-pg{padding:0;max-width:none}.fin-card,.fin-kpi{break-inside:avoid}.fin-kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px}.fin-kpi{padding:14px 16px}.fin-kpi .v{font-size:1.25rem}.fin-tbl{font-size:.72rem}.fin-tbl td,.fin-tbl th{padding:5px 7px}.pdf-rod{margin-top:26px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:10px;color:#9ca3af;display:flex;justify-content:space-between}
-                </style></head><body><div class="pdf-cab"><div><div class="e">${nomeEmp}</div><h1>${escapeHTML(titulo)}</h1></div><div class="d">${escapeHTML(periodo)}<br>Gerado em ${formatDataPt(hojeISO())}</div></div>${pagina.outerHTML}<div class="pdf-rod"><span>${nomeEmp}</span><span>Consultas do sistema</span></div></body></html>`;
+                </style></head><body><div class="pdf-cab"><div><div class="e">${nomeEmp}</div><h1>${escapeHTML(titulo)}</h1></div><div class="d">${escapeHTML(periodo)}<br>Gerado em ${formatDataPt(hojeISO())}</div></div>${paginaImpressao.outerHTML}<div class="pdf-rod"><span>${nomeEmp}</span><span>Consultas do sistema</span></div></body></html>`;
             abrirPreVisualizacao(html, titulo);
         };
         function consultaRender(display, nome) {
