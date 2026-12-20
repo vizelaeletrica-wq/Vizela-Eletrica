@@ -1065,7 +1065,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, increment, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, increment, setDoc, getDoc, serverTimestamp, getDocs, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
@@ -4188,6 +4188,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
                     <p style="margin-bottom:6px;"><strong>Código Postal:</strong> ${escapeHTML(emp.codigoPostal || '-')}</p>
                     <p style="margin-bottom:6px;"><strong>Telefone:</strong> ${escapeHTML(emp.telefone || '-')}</p>
                     <p><strong>Email:</strong> ${escapeHTML(emp.email || '-')}</p>
+                    ${bkpBlocoHTML()}
                 </div>`;
             },
             cadastro: function() {
@@ -6240,6 +6241,342 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         ['Extrato de Vendas','Análise de Vendas','Margens de Lucro','Mapas de IVA','Listagem de Pendentes','Histórico de Clientes','Listagem de Documentos','Mapa de encontro do IVA','Mapa de Retenções','Extrato de Compras','Análise de Compras','Mapas IVA','Histórico de Fornecedores','Histórico de Vendedores'].forEach(n=>{TELAS_ESPECIAIS[n]={dependeDe:[...CONSULTAS_VENDAS,...CONSULTAS_COMPRAS,'NotasCreditoVenda','NotasCreditoFornecedor','FinIva','Clientes','Fornecedores','Vendedores','Artigos'],render:d=>consultaRender(d,n)};});
 
         const _confirmarExclusao=window.confirmarExclusao; window.confirmarExclusao=async function(){const aba=document.getElementById('subview-title').innerText,sub=document.getElementById('sub-category-title').innerText;let col=resolverColecaoEspecial(sub,aba);if(window.confirmarExclusaoColecaoForcada){col=window.confirmarExclusaoColecaoForcada;window.confirmarExclusaoColecaoForcada=null;}const d=(dadosCadastrados[col]||[]).find(x=>x.id===idParaExcluir);const trans=['Faturas','FaturasSimplificadas','FaturasRecibo','GuiaRemessa','Faturas pro forma','FaturasFornecedor','FaturasSimplificadasFornecedor','NotasCreditoVenda','NotasCreditoFornecedor','NotasDevolucaoFornecedor','Devoluções Pagamento','Nota de Quebra','Fichas de Serviço','Horas de Serviço','Avenças'];if(d&&trans.includes(col)){if(!confirm(`Anular ${d.numero||'este registo'}? O histórico será mantido.`))return;await updateDoc(doc(db,col,d.id),{status:'Anulada',anuladaEm:new Date().toISOString()});if(d.itens&&d.itens.length&&typeof aplicarMovimentoStock==='function'){const cfg=Object.values(DOCUMENTOS_REGISTRY).find(x=>x.collection===col);if(cfg&&cfg.movimentoStock!=='nenhum'&&!d.semMovimentoStock)await aplicarMovimentoStock(d.itens,cfg.movimentoStock==='saida'?'entrada':'saida');}fecharModalExclusao();mostrarAlertaCustomizado('Registo anulado; o histórico foi preservado.','Sucesso');return;}return _confirmarExclusao();};
+
+
+        /* ================================================================
+           LIMPAR DADOS / IMPORTAR DADOS (Configurações > Empresa)  — NOVO
+           Só o administrador principal. Exige a senha geral do cadeado.
+           Limpar: lê tudo, cria backup criptografado (.vzbackup), confere o
+           backup e só então apaga, com pop-up de progresso real.
+           Importar: lê um .vzbackup, valida e grava de volta.
+           Não toca em: Utilizadores, Grupos e Permissões, nem na senha do
+           cadeado (Configuracoes/BloqueioAcoes) — senão ninguém entrava mais.
+           ================================================================ */
+        const BKP_MAGIC = 'VZBK1';
+        const BKP_SEGREDO = 'vizela-eletrica::backup::v1::5e1c9a7b-d2f4-4c1a-9b0e-71a3c6f84d20';
+        const BKP_CFG_COL = 'Configuracoes';
+        const BKP_CFG_PRESERVAR = [BLOQ_DOC[1]];
+        let bkpEmCurso = false;
+
+        function bkpColecoes() {
+            const preservar = ['Utilizadores', COL_GRUPOS];
+            const todas = ['Clientes', 'Fornecedores', 'Vendedores', 'Categorias', 'Artigos', 'Artigos Fabricados', ...NOVAS_COLECOES];
+            return [...new Set(todas)].filter(c => !preservar.includes(c));
+        }
+        function bkpEhAdmin() {
+            const emailAuth = ((auth.currentUser && auth.currentUser.email) || '').toLowerCase();
+            return !!(perfilAtual && perfilAtual.email === EMAIL_MASTER && emailAuth === EMAIL_MASTER);
+        }
+        function bkpBlocoHTML() {
+            if (!bkpEhAdmin()) return '';
+            return `<div class="dsp-bloco">
+                <h3>Dados do sistema</h3>
+                <p>Limpar apaga todos os dados do sistema (clientes, artigos, documentos, finanças, empresa...) e baixa antes um backup protegido. Importar restaura um backup.</p>
+                <div class="dsp-botoes">
+                    <button type="button" class="btn-perigo" onclick="limparDadosSistema()">Limpar dados</button>
+                    <button type="button" class="btn-cancelar" onclick="importarDadosSistema()">Importar dados</button>
+                </div></div>`;
+        }
+        const fmtN = n => Number(n).toLocaleString('pt-PT');
+        const bkpPausa = ms => new Promise(r => setTimeout(r, ms));
+
+        /* ---- (de)serialização preservando tipos do Firestore ---- */
+        function bkpSer(v) {
+            if (v === undefined || v === null) return null;
+            if (v instanceof Timestamp) return { __vz: 'ts', s: v.seconds, n: v.nanoseconds };
+            if (Array.isArray(v)) return v.map(bkpSer);
+            if (typeof v === 'object') {
+                if (typeof v.path === 'string' && v.firestore) return { __vz: 'ref', p: v.path };
+                const o = {}; Object.keys(v).forEach(k => { o[k] = bkpSer(v[k]); }); return o;
+            }
+            return v;
+        }
+        function bkpDes(v) {
+            if (Array.isArray(v)) return v.map(bkpDes);
+            if (v && typeof v === 'object') {
+                if (v.__vz === 'ts') return new Timestamp(v.s, v.n);
+                if (v.__vz === 'ref') return doc(db, v.p);
+                const o = {}; Object.keys(v).forEach(k => { o[k] = bkpDes(v[k]); }); return o;
+            }
+            return v;
+        }
+
+        /* ---- criptografia: AES-GCM (chave derivada do segredo do sistema) + gzip ---- */
+        function bkpCryptoOk() { return !!(window.crypto && crypto.subtle && window.CompressionStream && window.DecompressionStream); }
+        async function bkpChave(salt) {
+            const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(BKP_SEGREDO), 'PBKDF2', false, ['deriveKey']);
+            return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        }
+        async function bkpStream(bytes, Ctor, formato) {
+            const s = new Blob([bytes]).stream().pipeThrough(new Ctor(formato));
+            return new Uint8Array(await new Response(s).arrayBuffer());
+        }
+        async function bkpCifrar(obj) {
+            const json = new TextEncoder().encode(JSON.stringify(obj));
+            const gz = await bkpStream(json, CompressionStream, 'gzip');
+            const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+            const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await bkpChave(salt), gz));
+            const magic = new TextEncoder().encode(BKP_MAGIC);
+            const out = new Uint8Array(magic.length + 16 + 12 + ct.length);
+            out.set(magic, 0); out.set(salt, magic.length); out.set(iv, magic.length + 16); out.set(ct, magic.length + 28);
+            return out;
+        }
+        async function bkpDecifrar(buf) {
+            const bytes = new Uint8Array(buf), mlen = BKP_MAGIC.length;
+            if (bytes.length < mlen + 29 || new TextDecoder().decode(bytes.slice(0, mlen)) !== BKP_MAGIC) throw new Error('Este arquivo não é um backup válido deste sistema.');
+            const salt = bytes.slice(mlen, mlen + 16), iv = bytes.slice(mlen + 16, mlen + 28), ct = bytes.slice(mlen + 28);
+            let gz;
+            try { gz = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await bkpChave(salt), ct)); }
+            catch (e) { throw new Error('O backup está corrompido ou foi alterado e não pode ser lido.'); }
+            const json = await bkpStream(gz, DecompressionStream, 'gzip');
+            return JSON.parse(new TextDecoder().decode(json));
+        }
+        function bkpBaixar(bytes, nome) {
+            const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+            const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+        }
+
+        /* ---- leitura de tudo (com progresso real) ---- */
+        async function bkpLerTudo(onProg) {
+            const nomes = [...bkpColecoes(), BKP_CFG_COL];
+            const dados = {}; let feitas = 0, total = 0;
+            await Promise.all(nomes.map(async nome => {
+                const snap = await getDocs(collection(db, nome));
+                const lista = [];
+                snap.forEach(d => { if (nome === BKP_CFG_COL && BKP_CFG_PRESERVAR.includes(d.id)) return; lista.push({ id: d.id, d: d.data() }); });
+                if (lista.length) dados[nome] = lista;
+                total += lista.length; feitas++;
+                onProg(feitas / nomes.length, total);
+            }));
+            return { dados, total };
+        }
+
+        /* ---- senha geral (sempre relida do servidor) ---- */
+        async function bkpExigirSenha(titulo, msg) {
+            try {
+                const s = await getDoc(doc(db, BLOQ_DOC[0], BLOQ_DOC[1]));
+                bloqueioCfg = s.exists() ? { senhaHash: '', salt: '', acoes: {}, ...s.data() } : { senhaHash: '', salt: '', acoes: {} };
+                bloqueioCarregado = true;
+            } catch (e) { mostrarAlertaCustomizado('Não foi possível verificar a senha agora. Tente novamente.', 'Erro'); return false; }
+            if (!bloqueioCfg.senhaHash) {
+                mostrarAlertaCustomizado('Defina primeiro a senha geral no cadeado (Configurações › Utilizadores). Ela é exigida para limpar e importar dados.', 'Senha não definida');
+                return false;
+            }
+            return bloqPedirSenha(titulo, msg);
+        }
+
+        /* ---- pop-up de progresso (só fecha quando termina) ---- */
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .dsp-bloco { margin-top:22px; padding-top:18px; border-top:1px solid var(--border); }
+                .dsp-bloco h3 { font-size:1rem; margin-bottom:6px; color:var(--text-dark); }
+                .dsp-bloco p { color:var(--text-muted); font-size:.86rem; margin-bottom:12px; max-width:560px; }
+                .dsp-botoes { display:flex; gap:10px; flex-wrap:wrap; }
+                #modal-dados-prog { z-index:1100; }
+                .dsp-sub { color:var(--text-muted); font-size:.88rem; margin-bottom:16px; min-height:20px; }
+                .dsp-barra { height:12px; background:#eef0f3; border-radius:99px; overflow:hidden; }
+                .dsp-barra i { display:block; height:100%; width:0; background:var(--primary); border-radius:99px; transition:width .25s ease, background .3s; }
+                .dsp-barra.ok i { background:#12b76a; } .dsp-barra.erro i { background:var(--danger); }
+                .dsp-info { display:flex; justify-content:space-between; font-size:.8rem; color:var(--text-muted); margin:8px 0 16px; font-variant-numeric:tabular-nums; }
+                .dsp-info b { color:var(--text-dark); }
+                .dsp-passos { list-style:none; display:flex; flex-direction:column; gap:9px; }
+                .dsp-passos li { display:flex; align-items:center; gap:10px; font-size:.88rem; color:#9ca3af; }
+                .dsp-passos li .ic { width:20px; height:20px; flex:none; border-radius:50%; border:2px solid #d0d5dd; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; line-height:1; }
+                .dsp-passos li.ativo { color:var(--text-dark); font-weight:600; }
+                .dsp-passos li.ativo .ic { border-color:var(--primary); border-top-color:transparent; animation:dspgira .8s linear infinite; }
+                .dsp-passos li.feito { color:var(--text-dark); }
+                .dsp-passos li.feito .ic { background:#12b76a; border-color:#12b76a; color:#fff; }
+                .dsp-passos li.feito .ic::before { content:'✓'; }
+                .dsp-passos li.falhou { color:#b42318; font-weight:600; }
+                .dsp-passos li.falhou .ic { background:var(--danger); border-color:var(--danger); color:#fff; }
+                .dsp-passos li.falhou .ic::before { content:'✕'; }
+                .dsp-msg { margin-top:16px; padding:12px 14px; border-radius:8px; font-size:.88rem; display:none; }
+                .dsp-msg.ok { display:block; background:#ecfdf3; color:#067647; }
+                .dsp-msg.erro { display:block; background:#fef3f2; color:#b42318; }
+                @keyframes dspgira { to { transform:rotate(360deg); } }
+            `;
+            document.head.appendChild(st);
+            const d = document.createElement('div');
+            d.className = 'modal-overlay'; d.id = 'modal-dados-prog';
+            d.innerHTML = `<div class="modal-box" style="max-width:460px;">
+                <div class="modal-header"><h2 id="dsp-titulo">Processando</h2></div>
+                <div class="modal-body">
+                    <div class="dsp-sub" id="dsp-sub"></div>
+                    <div class="dsp-barra" id="dsp-barra"><i id="dsp-fill"></i></div>
+                    <div class="dsp-info"><span id="dsp-det"></span><b id="dsp-pct">0%</b></div>
+                    <ul class="dsp-passos" id="dsp-passos"></ul>
+                    <div class="dsp-msg" id="dsp-msg"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn-salvar" id="dsp-fechar" style="display:none;" onclick="fecharProgressoDados()">Fechar</button><span id="dsp-aguarde" style="color:var(--text-muted);font-size:.82rem;align-self:center;">Não feche esta página até terminar.</span></div></div>`;
+            document.body.appendChild(d);
+        })();
+        const dspAviso = (e) => { e.preventDefault(); e.returnValue = ''; };
+        const DSP = { passos: [], atual: -1, pct: 0 };
+        function dspAbrir(titulo, passos) {
+            DSP.passos = passos; DSP.atual = -1; DSP.pct = 0;
+            document.getElementById('dsp-titulo').innerText = titulo;
+            document.getElementById('dsp-passos').innerHTML = passos.map(p => `<li><span class="ic"></span>${p}</li>`).join('');
+            document.getElementById('dsp-barra').className = 'dsp-barra';
+            document.getElementById('dsp-fill').style.width = '0%'; document.getElementById('dsp-pct').innerText = '0%';
+            document.getElementById('dsp-det').innerText = ''; document.getElementById('dsp-sub').innerText = '';
+            const m = document.getElementById('dsp-msg'); m.className = 'dsp-msg'; m.innerText = '';
+            document.getElementById('dsp-fechar').style.display = 'none'; document.getElementById('dsp-aguarde').style.display = '';
+            window.addEventListener('beforeunload', dspAviso);
+            mostrarOverlay('modal-dados-prog');
+        }
+        function dspEtapa(i) {
+            DSP.atual = i;
+            document.querySelectorAll('#dsp-passos li').forEach((li, k) => { li.className = k < i ? 'feito' : (k === i ? 'ativo' : ''); });
+            document.getElementById('dsp-sub').innerText = DSP.passos[i] + '...';
+        }
+        function dspProg(pct, detalhe) {
+            DSP.pct = Math.max(DSP.pct, Math.min(100, pct));
+            document.getElementById('dsp-fill').style.width = DSP.pct.toFixed(1) + '%';
+            document.getElementById('dsp-pct').innerText = Math.floor(DSP.pct) + '%';
+            if (detalhe !== undefined) document.getElementById('dsp-det').innerText = detalhe;
+        }
+        function dspFim(ok, titulo, msg) {
+            window.removeEventListener('beforeunload', dspAviso);
+            const lis = document.querySelectorAll('#dsp-passos li');
+            lis.forEach((li, k) => { if (ok) li.className = 'feito'; else if (k < DSP.atual) li.className = 'feito'; else if (k === DSP.atual) li.className = 'falhou'; });
+            if (ok) dspProg(100);
+            document.getElementById('dsp-barra').className = 'dsp-barra ' + (ok ? 'ok' : 'erro');
+            document.getElementById('dsp-titulo').innerText = titulo;
+            document.getElementById('dsp-sub').innerText = ''; document.getElementById('dsp-det').innerText = ok ? 'Concluído' : 'Interrompido';
+            const m = document.getElementById('dsp-msg'); m.className = 'dsp-msg ' + (ok ? 'ok' : 'erro'); m.innerText = msg;
+            document.getElementById('dsp-fechar').style.display = ''; document.getElementById('dsp-aguarde').style.display = 'none';
+        }
+        window.fecharProgressoDados = function () { ocultarOverlay('modal-dados-prog'); bkpEmCurso = false; };
+
+        /* ---- grava em lotes (limite de 400 operações e ~4 MB por lote) ---- */
+        async function bkpGravarLotes(itens, onProg) {
+            let lote = writeBatch(db), n = 0, bytes = 0, feitos = 0;
+            const commit = async () => { if (!n) return; await lote.commit(); feitos += n; onProg(feitos); lote = writeBatch(db); n = 0; bytes = 0; };
+            for (const it of itens) {
+                const tam = JSON.stringify(it.dados).length;
+                if (n >= 400 || (n && bytes + tam > 4000000)) await commit();
+                lote.set(doc(db, it.col, it.id), it.dados); n++; bytes += tam;
+            }
+            await commit();
+        }
+        async function bkpApagarLotes(itens, onProg) {
+            let feitos = 0;
+            for (let i = 0; i < itens.length; i += 400) {
+                const lote = writeBatch(db), fatia = itens.slice(i, i + 400);
+                fatia.forEach(it => lote.delete(doc(db, it.col, it.id)));
+                await lote.commit(); feitos += fatia.length; onProg(feitos);
+            }
+        }
+
+        /* ---- LIMPAR ---- */
+        window.limparDadosSistema = async function () {
+            if (bkpEmCurso) return;
+            if (!bkpEhAdmin()) { mostrarAlertaCustomizado('Apenas o administrador principal pode limpar os dados do sistema.', 'Sem permissão'); return; }
+            if (!bkpCryptoOk()) { mostrarAlertaCustomizado('Este navegador não suporta a criptografia necessária para o backup. Use um navegador atualizado (e acesse por HTTPS).', 'Navegador incompatível'); return; }
+            const okSenha = await bkpExigirSenha('Limpar todos os dados', 'Isto apaga TODOS os dados do sistema. Um backup será baixado automaticamente antes. Introduza a senha geral para continuar.');
+            if (!okSenha) return;
+            bkpEmCurso = true;
+            let apagou = false;
+            dspAbrir('Limpando dados do sistema', ['Lendo todos os dados', 'Criando backup criptografado', 'Verificando o backup', 'Baixando o backup', 'Apagando os dados', 'Conferindo']);
+            try {
+                dspEtapa(0); dspProg(1, 'Lendo...');
+                const { dados, total } = await bkpLerTudo((f, t) => dspProg(f * 30, `${fmtN(t)} registros lidos`));
+                if (total === 0) { dspFim(true, 'Nada para limpar', 'O sistema já não tinha dados. Nenhum backup foi gerado.'); return; }
+                const nCols = Object.keys(dados).length;
+
+                dspEtapa(1); dspProg(32, `${fmtN(total)} registros`);
+                const colecoes = {};
+                Object.keys(dados).forEach(c => { colecoes[c] = dados[c].map(r => ({ id: r.id, d: bkpSer(r.d) })); });
+                const agora = new Date();
+                const bytes = await bkpCifrar({ app: 'vizela-eletrica', versao: 1, criadoEm: agora.toISOString(), por: perfilAtual.email, total, colecoes });
+                dspProg(40);
+
+                dspEtapa(2); dspProg(41, 'Conferindo integridade...');
+                const chk = await bkpDecifrar(bytes.buffer);
+                let tChk = 0; Object.keys(chk.colecoes).forEach(c => { tChk += chk.colecoes[c].length; });
+                if (tChk !== total || Object.keys(chk.colecoes).length !== nCols) throw new Error('A verificação do backup falhou. Nada foi apagado.');
+                dspProg(48);
+
+                dspEtapa(3); dspProg(49, 'Iniciando download...');
+                const p = n => String(n).padStart(2, '0');
+                bkpBaixar(bytes, `Backup-Vizela-Eletrica-${agora.getFullYear()}-${p(agora.getMonth() + 1)}-${p(agora.getDate())}_${p(agora.getHours())}-${p(agora.getMinutes())}.vzbackup`);
+                await bkpPausa(1500); dspProg(55, 'Backup baixado');
+
+                dspEtapa(4);
+                const lista = []; Object.keys(dados).forEach(c => dados[c].forEach(r => lista.push({ col: c, id: r.id })));
+                apagou = true;
+                await bkpApagarLotes(lista, f => dspProg(55 + (f / lista.length) * 42, `${fmtN(f)} / ${fmtN(lista.length)} registros apagados`));
+
+                dspEtapa(5); dspProg(97, 'Conferindo...');
+                const resto = (await bkpLerTudo(() => {})).total;
+                dspFim(true, 'Dados limpos', resto === 0
+                    ? `${fmtN(total)} registros apagados. O backup foi baixado no seu computador — guarde-o em local seguro.`
+                    : `${fmtN(total)} registros apagados, mas ${fmtN(resto)} registros novos surgiram durante o processo (não estão no backup). Repita a limpeza se necessário.`);
+            } catch (e) {
+                console.error(e);
+                dspFim(false, 'Não foi possível concluir', apagou
+                    ? 'A limpeza foi interrompida. Parte dos dados pode ter sido apagada, mas o backup completo já foi baixado: use "Importar dados" para restaurar. Detalhe: ' + (e.message || e)
+                    : 'Nada foi apagado. ' + (e.message || e));
+            }
+        };
+
+        /* ---- IMPORTAR ---- */
+        (function () {
+            const inp = document.createElement('input');
+            inp.type = 'file'; inp.id = 'dsp-arquivo'; inp.accept = '.vzbackup'; inp.style.display = 'none';
+            inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) bkpImportar(f); });
+            document.body.appendChild(inp);
+        })();
+        window.importarDadosSistema = function () {
+            if (bkpEmCurso) return;
+            if (!bkpEhAdmin()) { mostrarAlertaCustomizado('Apenas o administrador principal pode importar dados.', 'Sem permissão'); return; }
+            if (!bkpCryptoOk()) { mostrarAlertaCustomizado('Este navegador não suporta a criptografia necessária. Use um navegador atualizado (e acesse por HTTPS).', 'Navegador incompatível'); return; }
+            document.getElementById('dsp-arquivo').click();
+        };
+        async function bkpImportar(arquivo) {
+            if (bkpEmCurso) return;
+            const okSenha = await bkpExigirSenha('Importar dados', `Restaurar o backup "${arquivo.name}". Registos com o mesmo código serão substituídos. Introduza a senha geral para continuar.`);
+            if (!okSenha) return;
+            bkpEmCurso = true;
+            let gravou = false;
+            dspAbrir('Importando dados', ['Lendo o arquivo', 'Descriptografando e validando', 'Restaurando os dados', 'Conferindo']);
+            try {
+                dspEtapa(0); dspProg(2, arquivo.name);
+                const buf = await arquivo.arrayBuffer(); dspProg(10);
+
+                dspEtapa(1); dspProg(12, 'Descriptografando...');
+                const pacote = await bkpDecifrar(buf);
+                if (!pacote || pacote.app !== 'vizela-eletrica' || !pacote.colecoes || typeof pacote.colecoes !== 'object') throw new Error('Este arquivo não é um backup válido deste sistema.');
+                const permitidas = new Set([...bkpColecoes(), BKP_CFG_COL]);
+                const itens = [];
+                Object.keys(pacote.colecoes).forEach(col => {
+                    if (!permitidas.has(col) || !Array.isArray(pacote.colecoes[col])) return;
+                    pacote.colecoes[col].forEach(r => {
+                        if (!r || typeof r.id !== 'string' || !r.id || r.id.includes('/') || !r.d || typeof r.d !== 'object') return;
+                        if (col === BKP_CFG_COL && BKP_CFG_PRESERVAR.includes(r.id)) return;
+                        itens.push({ col, id: r.id, dados: bkpDes(r.d) });
+                    });
+                });
+                if (!itens.length) throw new Error('O backup não contém dados para restaurar.');
+                dspProg(25, `${fmtN(itens.length)} registros no backup`);
+
+                dspEtapa(2); gravou = true;
+                await bkpGravarLotes(itens, f => dspProg(25 + (f / itens.length) * 70, `${fmtN(f)} / ${fmtN(itens.length)} registros restaurados`));
+
+                dspEtapa(3); dspProg(96, 'Conferindo...');
+                const lido = (await bkpLerTudo(() => {})).total;
+                if (lido < itens.length) throw new Error(`Conferência: esperados pelo menos ${fmtN(itens.length)} registros, encontrados ${fmtN(lido)}.`);
+                const quando = pacote.criadoEm ? new Date(pacote.criadoEm).toLocaleString('pt-PT') : '';
+                dspFim(true, 'Dados importados', `${fmtN(itens.length)} registros restaurados${quando ? ' (backup de ' + quando + ')' : ''}.`);
+            } catch (e) {
+                console.error(e);
+                dspFim(false, 'Não foi possível concluir', gravou
+                    ? 'A importação foi interrompida; parte dos dados pode ter sido restaurada. Pode importar o mesmo arquivo novamente (registos iguais são apenas substituídos). Detalhe: ' + (e.message || e)
+                    : 'Nada foi alterado. ' + (e.message || e));
+            }
+        }
 
         document.addEventListener('DOMContentLoaded', () => { renderDropdownStructure(); });
     </script>
