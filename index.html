@@ -691,7 +691,10 @@
         #modal-cadastro .modal-header h2 { color: #fff; font-size: 1rem; }
         #modal-cadastro .btn-close { color: #cbd2dc; }
         #modal-cadastro .btn-close:hover { background: rgba(255,255,255,.12); color: #fff; }
-        #modal-cadastro .modal-body { max-height: none !important; overflow: visible !important; padding: 16px 20px; background: #f6f7f9; }
+        #modal-cadastro .modal-body { max-height: none !important; overflow: auto !important; overflow-x: auto !important; padding: 16px 20px; background: #f6f7f9; }
+        #modal-cadastro #dynamic-fields { min-width: 0; }
+        #modal-cadastro .cad-doc, #modal-cadastro #devolucao-itens-area { overflow-x: auto; max-width: 100%; }
+        #modal-cadastro .inner-table, #modal-cadastro .sel-grid { min-width: 760px; }
         #modal-cadastro .modal-footer { padding: 10px 20px; }
         #modal-cadastro .form-group { margin-bottom: 10px; }
         #modal-cadastro .form-group label { font-size: .78rem; margin-bottom: 3px; }
@@ -701,7 +704,7 @@
         #modal-cadastro #dynamic-fields > * { min-width: 0; }
         #modal-cadastro #dynamic-fields > h3, #modal-cadastro #dynamic-fields > p, #modal-cadastro #dynamic-fields > table,
         #modal-cadastro #dynamic-fields > div[style*="display:flex"], #modal-cadastro #dynamic-fields > div[style*="display: flex"],
-        #modal-cadastro #dynamic-fields > .cad-doc, #modal-cadastro #dynamic-fields > .form-full { grid-column: 1 / -1; }
+        #modal-cadastro #dynamic-fields > .cad-doc, #modal-cadastro #dynamic-fields > .form-full, #modal-cadastro #dynamic-fields > #devolucao-itens-area, #modal-cadastro #dynamic-fields > #devolucao-pesquisa-wrap { grid-column: 1 / -1; }
         /* quadros (como "fieldset" com legenda) */
         .cad-fs { border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; padding: 10px 14px 8px; margin: 0; min-width: 0; }
         .cad-fs > legend { font-size: .76rem; font-weight: 700; color: var(--primary-ink); padding: 0 6px; text-transform: uppercase; letter-spacing: .04em; }
@@ -2412,7 +2415,7 @@
                                 ${cfg.exigeCliente ? `<div class="cad-row"><label>${cfg.entidadeLabel || 'Cliente'}</label><select id="doc-cliente" class="form-control" required onchange="mostrarDadosEntidade('${cfg.entidadeCollection || 'Clientes'}', this.value); atualizarCreditoDocumento()">${opcoesCliente}</select></div><div id="doc-cliente-info" style="font-size:0.78rem; color:var(--text-muted); margin:-4px 0 8px 104px;"></div>` : ''}
                                 ${cfg.materialUnico ? `<div class="cad-row"><label>${cfg.materialRotulo || 'Registo'}</label><input id="doc-registo" class="form-control" maxlength="200" value="${escapeHTML(docEdit?.registro || '')}" placeholder="Indique o registo da fatura" required></div>` : ''}
                                 <div class="cad-row"><label>Data</label><input type="date" id="doc-data" class="form-control" value="${docEdit && docEdit.data ? docEdit.data : hojeISO()}"></div>
-                                ${cfg.campoEntidadeId ? '' : `<div class="cad-row"><label title="Não aparece na impressão">Vendedor *</label><select id="doc-vendedor" class="form-control" required>${opcoesSelectNovo((dadosCadastrados['Vendedores'] || []).map(v => ({ value: v.id, label: v.nome })), docEdit ? docEdit.vendedorId : '', 'Selecione...')}</select></div>`}
+                                ${(!cfg.campoEntidadeId || cfg.exigeVendedor) ? `<div class="cad-row"><label title="Não aparece na impressão">Vendedor *</label><select id="doc-vendedor" class="form-control" required>${opcoesSelectNovo((dadosCadastrados['Vendedores'] || []).map(v => ({ value: v.id, label: v.nome })), docEdit ? docEdit.vendedorId : '', 'Selecione...')}</select></div>` : ''}
                                 <div class="cad-row"><label>Desconto (%)</label><input type="number" id="doc-desconto" class="form-control" min="0" max="100" step="0.01" value="${docEdit ? (Number(docEdit.desconto) || 0) : 0}" oninput="renderListaItensDocumento('doc')"></div>
                                 ${cfg.aplicaCredito ? `<div class="cad-row"><label>Crédito de nota</label><div style="flex:1"><input type="number" id="doc-credito" class="form-control" min="0" step="0.01" max="0" value="${docEdit ? (Number(docEdit.creditoAplicado) || 0) : 0}" oninput="renderListaItensDocumento('doc')"><div id="doc-credito-info" style="font-size:.75rem;color:var(--text-muted);margin-top:3px;">Selecione o cliente para consultar o crédito.</div></div></div>` : ''}
                                 ${cfg.statusInicial === 'Pago' ? `<div class="cad-row"><label>Pagamento</label><select id="doc-pagamento" class="form-control">${opcoesMetodoPagamento(docEdit ? (docEdit.pagamento || '') : '', true)}</select></div>` : ''}
@@ -2809,7 +2812,7 @@
         /* ---- Documentos > Venda > Faturas pro forma ---- */
         registrarDocumentoComItens('Faturas pro forma', {
             collection: 'Faturas pro forma', singular: 'Fatura pro forma', prefixo: 'PF',
-            exigeCliente: true, movimentoStock: 'nenhum', statusInicial: 'Em Aberto', converterFn: 'converterProFormaEmFatura', orcamentoFn: 'gerarOrcamentoProForma', precoSelecionavel: 'venda'
+            exigeCliente: true, exigeVendedor: true, movimentoStock: 'nenhum', statusInicial: 'Em Aberto', converterFn: 'converterProFormaEmFatura', orcamentoFn: 'gerarOrcamentoProForma', precoSelecionavel: 'venda'
         });
         registrarDocumentoComItens('Orçamentos', {
             collection: 'Orçamentos', singular: 'Orçamento', prefixo: 'ORC', exigeCliente: true,
@@ -3285,6 +3288,16 @@ tbody tr:nth-child(even){background:#fafafa}
             html += `<div class="form-group" style="max-width:180px; margin-top:12px;"><label>Desconto (%)</label><input type="number" id="devolucao-desconto" class="form-control" min="0" max="100" step="0.01" value="${Number(origem.desconto) || 0}"></div>`;
             areaItens.innerHTML = html;
         }
+        const opcoesDevolucaoPesquisa = {};
+        window.filtrarDocumentosDevolucao = function(chave, termo) {
+            const sel = document.getElementById('devolucao-doc-origem');
+            if (!sel) return;
+            const atual = sel.value;
+            const t = (termo || '').trim().toLowerCase();
+            const lista = (opcoesDevolucaoPesquisa[chave] || []).filter(o => !t || o.label.toLowerCase().includes(t));
+            sel.innerHTML = opcoesSelectNovo(lista, '', 'Selecione o documento de origem...');
+            if (lista.some(o => o.value === atual)) sel.value = atual;
+        }
         function registrarNotaDevolucao(chave, cfg) {
             DEVOLUCAO_REGISTRY[chave] = cfg;
             // Mesmas ferramentas das faturas: ver / imprimir / PDF e anular (repõe o stock ao anular)
@@ -3322,9 +3335,11 @@ tbody tr:nth-child(even){background:#fafafa}
                     const opcoes = origens.map(d => ({ value: `${d._colecao}::${d.id}`, label: `${d.numero} - ${d[cfg.campoEntidadeNome] || 'Sem ' + cfg.entidadeLabel} (${formatMoeda(d.total)})` }));
                     document.getElementById('dynamic-fields').innerHTML = `
                         <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">${cfg.explicacao}</p>
+                        <div id="devolucao-pesquisa-wrap" class="form-group"><label>Pesquisar documento de origem</label><input type="search" id="devolucao-pesquisa" class="form-control" placeholder="Escreva número, cliente/fornecedor ou valor..." oninput="filtrarDocumentosDevolucao('${chave}', this.value)"></div>
                         <div class="form-group"><label>Documento de Origem</label><select id="devolucao-doc-origem" class="form-control" onchange="selecionarDocumentoDevolucao(this.value,'${chave}')" required>${opcoesSelectNovo(opcoes, '', 'Selecione o documento de origem...')}</select></div>
                         <div id="devolucao-itens-area"></div>
                     `;
+                    opcoesDevolucaoPesquisa[chave] = opcoes;
                     document.getElementById('modal-titulo').innerText = `Nova(o) ${cfg.singular}`;
                     document.getElementById('btn-guardar-texto').innerText = `Guardar ${cfg.singular}`;
                     abrirModal('900px');
@@ -3598,7 +3613,7 @@ tbody tr:nth-child(even){background:#fafafa}
                         <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 14px;">O ficheiro deve ser .csv com as colunas: <strong>codigo,quantidade,armazem</strong>. O stock é somado ao armazém indicado (se a coluna for omitida, usa o primeiro armazém registado). Ideal para lançar de uma vez o stock que já existia antes do sistema.</p>
                         <input type="file" id="input-csv-entrada" accept=".csv" class="form-control" style="max-width:400px;">
                         <button class="btn-salvar" style="margin-top:12px;" onclick="processarEntradaInventario()">Importar Ficheiro</button>
-                        <button class="btn-cancelar" style="margin-top:12px;margin-left:8px;" onclick="abrirEntradaManualInventario()">+ Entrada manual</button>
+                        <button class="btn-cancelar" style="margin-top:12px;margin-left:8px;" onclick="abrirEntradaManualInventario()">+ Entrada manual</button><button class="btn-cancelar" style="margin-top:12px;margin-left:8px;" onclick="imprimirEntradasInventario()">Imprimir entradas</button>
                         <div id="resultado-entrada-inventario" style="margin-top:14px; font-size:0.9rem;"></div>
                     </div>`;
                 if (lista.length > 0) {
@@ -3609,6 +3624,13 @@ tbody tr:nth-child(even){background:#fafafa}
                 display.innerHTML = html;
             }
         };
+        window.imprimirEntradasInventario = function() {
+            const lista = (dadosCadastrados['MovimentosInventario'] || []).filter(m => m.tipo === 'entrada').sort((a,b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+            if (!lista.length) { mostrarAlertaCustomizado('Não há entradas de inventário registadas para imprimir.', 'Atenção'); return; }
+            const emp = dadosEmpresa || {};
+            const rows = lista.map(m => `<tr><td>${escapeHTML(formatDataPt(m.data))}</td><td>${escapeHTML(m.codigo || '-')}</td><td>${escapeHTML(m.armazem || '-')}</td><td>${escapeHTML(m.origem || 'Entrada manual')}</td><td>${Number(m.quantidade || 0)}</td><td>${escapeHTML(m.nota || '')}</td></tr>`).join('');
+            abrirPreVisualizacao(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Entradas de Inventário</title><style>body{font-family:Arial,sans-serif;color:#111;margin:0;padding:28px}h1{font-size:18px;margin:0 0 4px}p{color:#555;margin:0 0 18px}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;background:#111;color:#fff;padding:7px}td{padding:7px;border-bottom:1px solid #ddd}</style></head><body><h1>${escapeHTML(emp.nome || emp.empresa || '')} — Entradas de Inventário</h1><p>Gerado em ${formatDataPt(hojeISO())} · ${lista.length} movimento(s)</p><table><thead><tr><th>Data</th><th>Código</th><th>Armazém</th><th>Origem</th><th>Quantidade</th><th>Observação</th></tr></thead><tbody>${rows}</tbody></table></body></html>`, 'Entradas_de_Inventario');
+        }
         window.abrirEntradaManualInventario = function() {
             const arts = (dadosCadastrados['Artigos'] || []).filter(a => !a.semStock);
             document.getElementById('dynamic-fields').innerHTML = `<div class="form-group"><label>Artigo</label><select id="emi-art" class="form-control">${opcoesSelectNovo(arts.map(a => ({value:a.id,label:textoArtigo(a)})),'','Selecione o artigo...')}</select></div><div class="form-group"><label>Armazém</label><select id="emi-arm" class="form-control">${opcoesArmazemHtml(null,'')}</select></div><div class="form-group"><label>Quantidade</label><input id="emi-qtd" class="form-control" type="number" min="1" step="1" value="1"></div><div class="form-group"><label>Observação</label><input id="emi-nota" class="form-control" type="text"></div>`;
@@ -5801,7 +5823,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
 
         // Ajuste automático: o cadastro cabe sempre inteiro no ecrã (sem rolagem); o utilizador pode ainda reduzir/aumentar até esse limite
         window._zoomModal = 1;
-        try { const z = parseFloat(localStorage.getItem('zoomModalCadastro')); if (z >= 0.5 && z <= 2) window._zoomModal = z; } catch (e) {}
+        try { const z = parseFloat(localStorage.getItem('zoomModalCadastro')); if (z >= 0.5 && z < 1) window._zoomModal = z; } catch (e) {}
         window.ajustarModalCadastro = function() {
             const modal = document.getElementById('modal-cadastro');
             if (!modal || modal.style.display !== 'flex') return;
