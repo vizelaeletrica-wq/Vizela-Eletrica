@@ -5534,6 +5534,24 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
             cadastro: function() { abrirFormEntidadeSimples(EVENTO_CFG, null); }
         };
 
+        window.imprimirControloStock = function() {
+            const armazens = dadosCadastrados['Armazéns'] || [];
+            const nomes = armazens.map(a => a.nome);
+            const artigos = (dadosCadastrados['Artigos'] || []).filter(a => !a.semStock);
+            if (!artigos.length) { mostrarAlertaCustomizado('Não há artigos com controlo de stock para imprimir.', 'Atenção'); return; }
+            artigos.forEach(a => Object.keys(stockArmazens(a)).forEach(n => { if (!nomes.includes(n)) nomes.push(n); }));
+            const rows = artigos.map(a => {
+                const porArm = nomes.map(n => stockArmazem(a, n));
+                const qtd = porArm.reduce((t,v) => t + v, 0);
+                const custo = custoUnitArtigo(a);
+                return `<tr><td>${escapeHTML(a.codigo || '')}</td><td>${escapeHTML(a.descricao || a.categoria || '')}</td><td>${escapeHTML(a.categoria || '-')}</td>${porArm.map(v => `<td class="r">${v}</td>`).join('')}<td class="r"><strong>${qtd}</strong></td><td class="r">${formatMoeda(qtd * custo)}</td></tr>`;
+            }).join('');
+            const cab = nomes.map(n => `<th class="r">${escapeHTML(n)}<br><small>Qtd.</small></th>`).join('');
+            const emp = dadosEmpresa || {};
+            const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Controlo de stocks</title><style>body{font-family:Arial,sans-serif;color:#111;margin:0;padding:28px;font-size:12px}h1{font-size:18px;margin:0 0 4px}p{color:#555;margin:0 0 18px}table{width:100%;border-collapse:collapse}th{text-align:left;background:#111;color:#fff;padding:7px}td{padding:7px;border-bottom:1px solid #ddd}.r{text-align:right}</style></head><body><h1>${escapeHTML(emp.nome || emp.empresa || '')} — Controlo de stocks</h1><p>Gerado em ${formatDataPt(hojeISO())} · ${artigos.length} artigo(s) · Quantidades e valor ao custo</p><table><thead><tr><th>Código</th><th>Descrição</th><th>Categoria</th>${cab}<th class="r">Total Qtd.</th><th class="r">Valor total</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+            abrirPreVisualizacao(html, 'Controlo_de_stocks');
+        }
+
         // NOVO: Tabelas > Stocks > Controlo de stocks (leitura, sem cadastro próprio)
         TELAS_ESPECIAIS['Controlo de stocks'] = {
             dependeDe: ['Artigos', 'Armazéns'],
@@ -5545,6 +5563,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
                 artigos.forEach(a => Object.keys(stockArmazens(a)).forEach(n => { if (!nomes.includes(n)) nomes.push(n); }));
                 const chips = `<div style="padding:12px 16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; border-bottom:1px solid var(--border);"><strong style="font-size:0.85rem;">Armazéns:</strong>${armazens.length ? armazens.map(a => `<span class="badge badge-info" style="display:inline-flex; gap:6px; align-items:center;">${escapeHTML(a.nome)} <a href="#" onclick="event.preventDefault(); prepararExclusaoEspecial('Armazéns','${a.id}')" title="Eliminar armazém" style="text-decoration:none; color:inherit;">×</a></span>`).join('') : '<span style="color:var(--text-muted); font-size:0.85rem;">Nenhum armazém. Clique em + Cadastrar para criar.</span>'}</div>`;
                 display.style.textAlign = 'left'; display.style.padding = '0';
+                definirAcoesCabecalho([{ rot: 'Imprimir', titulo: 'Imprimir controlo de stocks', onclick: 'imprimirControloStock()', icone: 'print' }]);
                 if (artigos.length === 0) { display.innerHTML = chips + `<div style="color: var(--text-muted); text-align:center; padding:40px;">Nenhum artigo com controlo de stock cadastrado ainda.</div>`; return; }
                 const lista = filtrarArtigosLista(artigos, filtroStocks, filtroStocksCat);
                 const filtrado = !!((filtroStocks || '').trim() || (filtroStocksCat || '').trim());
