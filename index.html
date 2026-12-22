@@ -1783,7 +1783,7 @@
             return `${formatDataPt(dataISO)}${badge}`;
         }
         function badgeStatus(status) {
-            const mapa = { 'Pago': 'badge-success', 'Concluído': 'badge-success', 'Pendente': 'badge-warning', 'Anulada': 'badge-danger', 'Em Aberto': 'badge-warning', 'Cancelado': 'badge-danger', 'Convertido': 'badge-info', 'Ativa': 'badge-success', 'Cancelada': 'badge-danger', 'Concluída': 'badge-success', 'Atrasada': 'badge-danger' };
+            const mapa = { 'Pago': 'badge-success', 'Concluído': 'badge-success', 'Pendente': 'badge-warning', 'Anulada': 'badge-danger', 'Em Aberto': 'badge-warning', 'Cancelado': 'badge-danger', 'Convertido': 'badge-info', 'Recusado': 'badge-danger', 'Ativa': 'badge-success', 'Cancelada': 'badge-danger', 'Concluída': 'badge-success', 'Atrasada': 'badge-danger' };
             return `<span class="badge ${mapa[status] || 'badge-muted'}">${escapeHTML(status || '-')}</span>`;
         }
         async function proximoNumeroDocumento(colecaoNome, prefixo) {
@@ -2015,8 +2015,8 @@
             const descPct = campoDesc ? Math.min(100, Math.max(0, parseFloat(campoDesc.value) || 0)) : 0;
             if (descPct > 0) {
                 const valorDesc = total * descPct / 100;
-                totalDiv.innerHTML = `<div style="font-weight:400;color:var(--text-muted);font-size:.9rem;">Subtotal: ${formatMoeda(total)}</div><div style="font-weight:400;color:var(--primary);font-size:.9rem;">Desconto (${descPct.toLocaleString('pt-PT')}%): - ${formatMoeda(valorDesc)}</div><div>Total com desconto: ${formatMoeda(total - valorDesc)}</div>`;
-            } else totalDiv.innerText = `Total: ${formatMoeda(total)}`;
+                totalDiv.innerHTML = `<div style="font-weight:400;color:var(--text-muted);font-size:.9rem;">Subtotal: ${formatMoeda(total)}</div><div style="font-weight:400;color:var(--primary);font-size:.9rem;">Desconto (${descPct.toLocaleString('pt-PT')}%): - ${formatMoeda(valorDesc)}</div><div style="font-weight:700;color:var(--text-dark);">Total dos artigos (quantidade): ${formatMoeda(total)}</div><div>Total com desconto: ${formatMoeda(total - valorDesc)}</div>`;
+            } else totalDiv.innerHTML = `<div>Total dos artigos (quantidade): ${formatMoeda(total)}</div>`;
         }
         async function aplicarMovimentoStock(itens, movimento) {
             const sinal = movimento === 'saida' ? -1 : 1;
@@ -2054,8 +2054,8 @@
             if (!item.itens || item.itens.length === 0) return '<span style="color:var(--text-muted);">Sem itens associados.</span>';
             const temMat = item.itens.some(i => i.material);
             const temDescI = item.itens.some(i => Number(i.desconto) > 0);
-            let html = `<table class="inner-table"><tr><th>Artigo</th><th>Armazém</th>${temMat ? '<th>Material</th>' : ''}<th>Qtd</th><th>Preço Unit.</th>${temDescI ? '<th>Desc.</th>' : ''}<th>Subtotal</th></tr>`;
-            item.itens.forEach(i => { html += `<tr><td>${escapeHTML(i.codigo)} - ${escapeHTML(i.categoria)}</td><td>${i.armazem || '-'}</td>${temMat ? `<td>${materialCelulaHtml(i)}</td>` : ''}<td>${i.quantidade}</td><td>${formatMoeda(i.precoUnit)}</td>${temDescI ? `<td>${Number(i.desconto) > 0 ? Number(i.desconto).toLocaleString('pt-PT') + '%' : '-'}</td>` : ''}<td>${formatMoeda(i.subtotal)}</td></tr>`; });
+            let html = `<table class="inner-table"><tr><th>Artigo / Descrição</th><th>Armazém</th>${temMat ? '<th>Material</th>' : ''}<th>Qtd</th><th>Preço Unit.</th>${temDescI ? '<th>Desc.</th>' : ''}<th>Subtotal</th></tr>`;
+            item.itens.forEach(i => { html += `<tr><td>${escapeHTML(i.codigo)} - ${escapeHTML(i.descricao || i.categoria || '')}</td><td>${i.armazem || '-'}</td>${temMat ? `<td>${materialCelulaHtml(i)}</td>` : ''}<td>${i.quantidade}</td><td>${formatMoeda(i.precoUnit)}</td>${temDescI ? `<td>${Number(i.desconto) > 0 ? Number(i.desconto).toLocaleString('pt-PT') + '%' : '-'}</td>` : ''}<td>${formatMoeda(i.subtotal)}</td></tr>`; });
             html += `</table>`;
             const descD = Number(item.desconto) || 0;
             if (descD > 0) {
@@ -2098,7 +2098,7 @@
         };
         function filtrarDocs(chave, lista) {
             const f = filtroDocs[chave] || { t: '', s: '' }, t = f.t.trim().toLowerCase();
-            return lista.filter(d => (!f.s || d.status === f.s) && (!t || [d.numero, d.clienteNome, d.fornecedorNome, d.entidadeNome, d.origemNumero, d.status].join(' ').toLowerCase().includes(t)));
+            return lista.filter(d => (!f.s || d.status === f.s) && (!t || [d.numero, d.clienteNome, d.fornecedorNome, d.entidadeNome, d.origemNumero, d.status, ...(d.itens || []).flatMap(i => [i.codigo, i.descricao, i.material])].join(' ').toLowerCase().includes(t)));
         }
         function barraDocs(chave, opcoesEstado, extra) {
             const f = filtroDocs[chave] || { t: '', s: '' };
@@ -2387,7 +2387,7 @@
                     let html = `<table class="elegant-table"><thead><tr><th>Número</th>${cfg.exigeCliente ? `<th>${cfg.entidadeLabel || 'Cliente'}</th>` : ''}<th>Data</th>${cfg.materialRotulo ? `<th>${cfg.materialRotulo}</th>` : ''}<th>Desconto</th><th>Total</th><th>Status</th><th style="min-width:200px;">Ações</th></tr></thead><tbody>`;
                     [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                         html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)">
-                            <td>${escapeHTML(item.numero)}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}</td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(item.status)}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
+                            <td>${escapeHTML(item.numero)}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}<div style="font-size:.75rem;color:var(--text-muted);">${escapeHTML([...new Set((item.itens || []).map(i => i.descricao).filter(Boolean))].join(', ') || '')}</div></td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(item.status)}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
                             <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.recusarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); ${cfg.recusarFn}('${item.id}')" title="Marcar como recusado"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
                         </tr>
                         <tr id="det-${item.id}" class="details-row"><td colspan="${(cfg.exigeCliente ? 7 : 6) + (cfg.materialRotulo ? 1 : 0)}" style="padding:10px 20px;">${detalheItensHtml(item)}${anexoPagamentosHtml(item)}</td></tr>`;
@@ -2410,8 +2410,9 @@
                             <fieldset class="cad-fs">
                                 <legend>Dados do documento</legend>
                                 ${cfg.exigeCliente ? `<div class="cad-row"><label>${cfg.entidadeLabel || 'Cliente'}</label><select id="doc-cliente" class="form-control" required onchange="mostrarDadosEntidade('${cfg.entidadeCollection || 'Clientes'}', this.value); atualizarCreditoDocumento()">${opcoesCliente}</select></div><div id="doc-cliente-info" style="font-size:0.78rem; color:var(--text-muted); margin:-4px 0 8px 104px;"></div>` : ''}
+                                ${cfg.materialUnico ? `<div class="cad-row"><label>${cfg.materialRotulo || 'Registo'}</label><input id="doc-registo" class="form-control" maxlength="200" value="${escapeHTML(docEdit?.registro || '')}" placeholder="Indique o registo da fatura" required></div>` : ''}
                                 <div class="cad-row"><label>Data</label><input type="date" id="doc-data" class="form-control" value="${docEdit && docEdit.data ? docEdit.data : hojeISO()}"></div>
-                                ${cfg.campoEntidadeId ? '' : `<div class="cad-row"><label title="Não aparece na impressão">Vendedor *</label><select id="doc-vendedor" class="form-control">${opcoesSelectNovo((dadosCadastrados['Vendedores'] || []).map(v => ({ value: v.id, label: v.nome })), docEdit ? docEdit.vendedorId : '', 'Selecione...')}</select></div>`}
+                                ${cfg.campoEntidadeId ? '' : `<div class="cad-row"><label title="Não aparece na impressão">Vendedor *</label><select id="doc-vendedor" class="form-control" required>${opcoesSelectNovo((dadosCadastrados['Vendedores'] || []).map(v => ({ value: v.id, label: v.nome })), docEdit ? docEdit.vendedorId : '', 'Selecione...')}</select></div>`}
                                 <div class="cad-row"><label>Desconto (%)</label><input type="number" id="doc-desconto" class="form-control" min="0" max="100" step="0.01" value="${docEdit ? (Number(docEdit.desconto) || 0) : 0}" oninput="renderListaItensDocumento('doc')"></div>
                                 ${cfg.aplicaCredito ? `<div class="cad-row"><label>Crédito de nota</label><div style="flex:1"><input type="number" id="doc-credito" class="form-control" min="0" step="0.01" max="0" value="${docEdit ? (Number(docEdit.creditoAplicado) || 0) : 0}" oninput="renderListaItensDocumento('doc')"><div id="doc-credito-info" style="font-size:.75rem;color:var(--text-muted);margin-top:3px;">Selecione o cliente para consultar o crédito.</div></div></div>` : ''}
                                 ${cfg.statusInicial === 'Pago' ? `<div class="cad-row"><label>Pagamento</label><select id="doc-pagamento" class="form-control">${opcoesMetodoPagamento(docEdit ? (docEdit.pagamento || '') : '', true)}</select></div>` : ''}
@@ -2419,7 +2420,7 @@
                             <fieldset class="cad-fs">
                                 <legend>Artigos</legend>
                                 ${cfg.criarArtigo ? painelCriarArtigoHtml() : ''}
-                                ${renderSeletorArtigoDocumento('doc', cfg.movimentoStock, cfg.precoSelecionavel, { material: cfg.material && !(cfg.materialSoNovo && docEdit), rotuloMaterial: cfg.materialRotulo, imagem: cfg.materialImagem, desconto: descSelector })}
+                                ${renderSeletorArtigoDocumento('doc', cfg.movimentoStock, cfg.precoSelecionavel, { material: cfg.material && !cfg.materialUnico && !(cfg.materialSoNovo && docEdit), rotuloMaterial: cfg.materialRotulo, imagem: cfg.materialImagem, desconto: descSelector })}
                             </fieldset>
                         </div>
                     `;
@@ -2442,6 +2443,9 @@
                         const vendObrig = document.getElementById('doc-vendedor');
                         if (vendObrig && !vendObrig.value) { mostrarAlertaCustomizado('Tem de selecionar o vendedor antes de guardar.', 'Atenção'); return; }
                         const btnSalvar = document.getElementById('btn-guardar-texto'); btnSalvar.disabled = true; btnSalvar.innerText = "A guardar...";
+                        const registoDoc = cfg.materialUnico ? (document.getElementById('doc-registo')?.value || '').trim() : '';
+                        if (cfg.materialUnico && !registoDoc) { mostrarAlertaCustomizado('Indique o registo da fatura.', 'Atenção'); return; }
+                        if (cfg.materialUnico) itensDocumentoTemp.forEach(i => { i.material = registoDoc; });
                         const subtotalDoc = itensDocumentoTemp.reduce((s, i) => s + i.subtotal, 0);
                         const descontoDoc = Math.min(100, Math.max(0, parseFloat(document.getElementById('doc-desconto').value) || 0));
                         const brutoTotal = subtotalDoc * (1 - descontoDoc / 100);
@@ -2453,7 +2457,7 @@
                         const pagEl = document.getElementById('doc-pagamento');
                         const pagamentoSel = pagEl ? pagEl.value : (docEdit ? (docEdit.pagamento || '') : '');
                         if (docEdit) {
-                            const dadosEd = { subtotal: subtotalDoc, desconto: descontoDoc, creditoAplicado, pagamento: pagamentoSel, vendedorId: vend ? vend.id : (docEdit.vendedorId || null), vendedorNome: vend ? vend.nome : (docEdit.vendedorNome || ''), data: document.getElementById('doc-data').value || hojeISO(), itens: itensDocumentoTemp, total, editadoEm: new Date().toISOString() };
+                            const dadosEd = { subtotal: subtotalDoc, desconto: descontoDoc, registro: registoDoc || (docEdit.registro || ''), creditoAplicado, pagamento: pagamentoSel, vendedorId: vend ? vend.id : (docEdit.vendedorId || null), vendedorNome: vend ? vend.nome : (docEdit.vendedorNome || ''), data: document.getElementById('doc-data').value || hojeISO(), itens: itensDocumentoTemp, total, editadoEm: new Date().toISOString() };
                             if (cfg.exigeCliente) { dadosEd[campoId] = entidadeId; dadosEd[campoNome] = entidadeNome; }
                             if (cfg.reciboFn && (docEdit.status === 'Pago' || docEdit.status === 'Pendente')) { const vp = Number(docEdit.valorPago) || 0; dadosEd.status = (vp > 0 && vp >= total - 0.005) ? 'Pago' : 'Pendente'; }
                             try {
@@ -2468,11 +2472,24 @@
                             return;
                         }
                         const numero = await proximoNumeroDocumento(cfg.collection, cfg.prefixo);
-                        const dados = { subtotal: subtotalDoc, desconto: descontoDoc, creditoAplicado, pagamento: pagamentoSel, vendedorId: vend ? vend.id : null, vendedorNome: vend ? vend.nome : '', numero, data: document.getElementById('doc-data').value || hojeISO(), itens: itensDocumentoTemp, total, status: cfg.statusInicial, criadoEm: new Date().toISOString() };
+                        const dados = { subtotal: subtotalDoc, desconto: descontoDoc, registro: registoDoc, creditoAplicado, pagamento: pagamentoSel, vendedorId: vend ? vend.id : null, vendedorNome: vend ? vend.nome : '', numero, data: document.getElementById('doc-data').value || hojeISO(), itens: itensDocumentoTemp, total, status: cfg.statusInicial, criadoEm: new Date().toISOString() };
                         if (cfg.exigeCliente) { dados[campoId] = entidadeId; dados[campoNome] = entidadeNome; }
                         try {
                             await addDoc(collection(db, cfg.collection), dados);
                             if (cfg.statusInicial === 'Pago' && pagamentoSel) await registarMovimentoPagamento(pagamentoSel, total, dados.data, cfg.collection.includes('Fornecedor') ? 'Saída' : 'Entrada', `${cfg.singular} ${numero}`);
+                            // Serviços faturados também alimentam o registo de Horas de Serviço.
+                            // A quantidade da linha é tratada como horas; não duplica linhas já criadas manualmente.
+                            if (['Faturas', 'FaturasSimplificadas', 'FaturasRecibo'].includes(cfg.collection)) {
+                                for (const it of itensDocumentoTemp.filter(x => normTxt(x.categoria).trim() === 'servico prestado')) {
+                                    await addDoc(collection(db, 'Horas de Serviço'), {
+                                        origemFaturaId: null, origemFaturaNumero: numero, data: dados.data,
+                                        artigoId: it.artigoId, artigoCodigo: it.codigo || '', artigoDescricao: it.descricao || '',
+                                        horasNormais: Number(it.quantidade) || 0, horasExtra: 0, horas: Number(it.quantidade) || 0,
+                                        precoHora: Number(it.precoUnit) || 0, descricao: it.descricao || 'Serviço faturado',
+                                        clienteId: dados.clienteId || null, criadoEm: new Date().toISOString()
+                                    });
+                                }
+                            }
                             if (cfg.movimentoStock !== 'nenhum') { await aplicarMovimentoStock(itensDocumentoTemp, cfg.movimentoStock); }
                             mostrarAlertaCustomizado(`${cfg.singular} guardado(a) com sucesso!`, 'Sucesso');
                             fecharModal();
@@ -2841,13 +2858,13 @@
             const numeroOrc = (pf.numero || '').replace(/^PF/, 'ORC');
             let linhas = '';
             (pf.itens || []).forEach((it, i) => {
-                linhas += `<tr><td class="n">${i + 1}</td><td>${escapeHTML(it.codigo)} — ${escapeHTML(it.categoria)}</td><td class="r">${it.quantidade}</td><td class="r">${formatMoeda(it.precoUnit)}</td><td class="r">${formatMoeda(it.subtotal)}</td></tr>`;
+                linhas += `<tr><td class="n">${i + 1}</td><td>${escapeHTML(it.codigo)} — ${escapeHTML(it.descricao || it.material || it.categoria)}</td><td class="r">${it.quantidade}</td><td class="r unit">${formatMoeda(it.precoUnit)}</td><td class="r valor">${formatMoeda(it.subtotal)}</td></tr>`;
             });
             const logoUrl = new URL('favicon.png', window.location.href).href;
             const html = `<!DOCTYPE html><html lang="pt-PT"><head><meta charset="UTF-8"><title>Orçamento ${escapeHTML(numeroOrc)}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
-body{background:#e5e7eb;color:#111827;padding:24px}
+body{background:#e5e7eb;color:#111827;padding:24px}body[data-modo=sempreco] .unit,body[data-modo=semvalor] .unit,body[data-modo=semvalor] .valor,body[data-modo=semvalor] .total{display:none}
 .page{background:#fff;max-width:820px;margin:0 auto;padding:48px 52px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
 .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #F5A623;padding-bottom:22px}
 .brand{display:flex;gap:14px;align-items:center}
@@ -2875,7 +2892,7 @@ tbody tr:nth-child(even){background:#fafafa}
 .acoes button{background:#F5A623;border:none;color:#111827;font-weight:700;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:.95rem}
 @media print{body{background:#fff;padding:0}.page{box-shadow:none;max-width:none;padding:24px 8px}.acoes{display:none}}
 </style></head><body>
-<div class="acoes"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>
+<div class="acoes"><label style="font-size:.9rem;align-self:center;">Impressão <select onchange="document.body.dataset.modo=this.value"><option value="tudo">Tudo</option><option value="sempreco">Sem preço unitário</option><option value="semvalor">Sem valores</option></select></label><button onclick="window.print()">Imprimir / Guardar PDF</button></div>
 <div class="page">
  <div class="top">
   <div class="brand"><img src="${logoUrl}" alt="" onerror="this.style.display='none'"><div><h1>TECNO<span>WATT</span></h1>
@@ -2885,7 +2902,7 @@ tbody tr:nth-child(even){background:#fafafa}
  <div class="meta">
   <div class="box"><h3>Cliente</h3><p><strong>${escapeHTML(pf.clienteNome || cli.nome || '-')}</strong></p><p>${escapeHTML(cli.morada || '')}${cli.codigoPostal ? ', ' + escapeHTML(cli.codigoPostal) : ''}</p><p>${cli.nif ? 'NIF ' + escapeHTML(cli.nif) : ''}${cli.telefone ? ' · ' + escapeHTML(cli.telefone) : ''}</p></div>
  </div>
- <table><thead><tr><th class="n">#</th><th>Descrição</th><th class="r">Qtd.</th><th class="r">Preço Unit.</th><th class="r">Subtotal</th></tr></thead><tbody>${linhas}</tbody></table>
+ <table><thead><tr><th class="n">#</th><th>Descrição</th><th class="r">Qtd.</th><th class="r unit">Preço Unit.</th><th class="r valor">Subtotal</th></tr></thead><tbody>${linhas}</tbody></table>
  <div class="total"><div><small>Total do Orçamento</small><strong>${formatMoeda(pf.total)}</strong></div></div>
  <div class="notas"><strong>Condições:</strong> Este orçamento é válido por 30 dias a partir da data de emissão. Os valores apresentados são meramente informativos e não constituem fatura.</div>
  <div class="rodape">Obrigado pela sua preferência.</div>
@@ -3310,7 +3327,7 @@ tbody tr:nth-child(even){background:#fafafa}
                     `;
                     document.getElementById('modal-titulo').innerText = `Nova(o) ${cfg.singular}`;
                     document.getElementById('btn-guardar-texto').innerText = `Guardar ${cfg.singular}`;
-                    abrirModal('650px');
+                    abrirModal('900px');
                     salvarEspecialAtual = async function() {
                         if (!devolucaoContextoTemp) { mostrarAlertaCustomizado('Selecione o documento de origem.', 'Atenção'); return; }
                         const itensDevolvidos = [];
@@ -3374,13 +3391,13 @@ tbody tr:nth-child(even){background:#fafafa}
             collection: 'FaturasFornecedor', singular: 'Fatura de Fornecedor', prefixo: 'FTF',
             exigeCliente: true, entidadeCollection: 'Fornecedores', entidadeLabel: 'Fornecedor',
             campoEntidadeId: 'fornecedorId', campoEntidadeNome: 'fornecedorNome',
-            movimentoStock: 'entrada', statusInicial: 'Pendente', reciboFn: 'emitirReciboFornecedor', precoSelecionavel: 'custo', material: true, materialRotulo: 'Registro', materialSoNovo: true, criarArtigo: true, ligarArtigos: true
+            movimentoStock: 'entrada', statusInicial: 'Pendente', aplicaCredito: true, reciboFn: 'emitirReciboFornecedor', precoSelecionavel: 'custo', material: true, materialUnico: true, materialRotulo: 'Registo', materialSoNovo: true, criarArtigo: true, ligarArtigos: true
         });
         registrarDocumentoComItens('Fornecedores::Faturas Recibo', {
             collection: 'FaturasSimplificadasFornecedor', singular: 'Fatura Recibo de Fornecedor', prefixo: 'FSF',
             exigeCliente: true, entidadeCollection: 'Fornecedores', entidadeLabel: 'Fornecedor',
             campoEntidadeId: 'fornecedorId', campoEntidadeNome: 'fornecedorNome',
-            movimentoStock: 'entrada', statusInicial: 'Pago', precoSelecionavel: 'custo', material: true
+            movimentoStock: 'entrada', statusInicial: 'Pago', aplicaCredito: true, precoSelecionavel: 'custo', material: true
         });
         registrarNotaDevolucao('Fornecedores::Notas de Crédito', {
             collection: 'NotasCreditoFornecedor', singular: 'Nota de Crédito (Fornecedor)', prefixo: 'NCF',
