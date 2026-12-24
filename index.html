@@ -710,7 +710,7 @@
         .abas button { border:1px solid var(--border); background:#fff; border-radius:8px; padding:9px 18px; font-weight:700; cursor:pointer; color:var(--text-muted); }
         .abas button.on { background:var(--primary); border-color:var(--primary); color:var(--text-on-primary); }
         /* conjunto: lista à esquerda, escolhidos à direita (alturas fixas) */
-        .conj-topo { display:grid; grid-template-columns:160px 1fr 220px; gap:10px; }
+        .conj-topo { display:grid; grid-template-columns:130px 1fr 200px 240px; gap:10px; }
         .conj-corpo { display:grid; grid-template-columns:340px minmax(0,1fr); gap:14px; }
         .conj-rolo { height:330px; overflow-y:auto; overflow-x:hidden; border:1px solid var(--border-strong); border-radius:8px; background:#fff; }
         .conj-item { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--border); background:#fff; padding:8px 10px; cursor:pointer; font-size:.83rem; }
@@ -1435,7 +1435,8 @@
             if (!artigosBundleTemp.length) { mostrarAlertaCustomizado('Adicione pelo menos um artigo ao conjunto.', 'Atenção'); return; }
             const btn = document.getElementById('btn-avancar-bundle'); btn.disabled = true; btn.innerText = 'A guardar...';
             const custoTotal = artigosBundleTemp.reduce((t, i) => t + i.custo * (Number(i.quantidade) > 0 ? Number(i.quantidade) : 1), 0);
-            const dados = { codigo: codigoConj, descricao: nome, nome, categoria: categoriaConj, artigos: artigosBundleTemp, custoTotal, atualizadoEm: new Date().toISOString() };
+            const subcategoriaConj = document.getElementById('subcategoria-conjunto-input').value;
+            const dados = { codigo: codigoConj, descricao: nome, nome, categoria: categoriaConj, subcategoria: subcategoriaConj, artigos: artigosBundleTemp, custoTotal, atualizadoEm: new Date().toISOString() };
             try {
                 if (idSendoEditado) await updateDoc(doc(db, 'Artigos Fabricados', idSendoEditado), dados);
                 else { dados.criadoEm = new Date().toISOString(); await addDoc(collection(db, 'Artigos Fabricados'), dados); }
@@ -1453,13 +1454,14 @@
         // ----- Pesquisa nas tabelas (Clientes, Fornecedores, Vendedores, Categorias, Artigos, Fabricados) -----
         const filtroEntidades = { Clientes: '', Fornecedores: '', Vendedores: '', Categorias: '' };
         let filtroArtigosCat = '', filtroFabricados = '', filtroFabricadosCat = '', filtroStocksCat = '';
+        const filtroSaldo = { Clientes: '', Fornecedores: '' };
+        window.filtrarSaldo = function(aba, v) { filtroSaldo[aba] = v; renderTabela(aba); };
         function normTxt(t) { return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
         function barraPesquisaGenerica(id, valor, handler, placeholder) {
             return `<div style="padding:12px 16px; border-bottom:1px solid var(--border);"><input type="search" id="${id}" class="form-control" placeholder="${placeholder}" value="${escapeHTML(valor)}" oninput="${handler}" style="max-width:380px;"></div>`;
         }
         function barraPesquisaDupla(id1, v1, h1, ph1, id2, v2, h2, ph2) {
-            const cats = (dadosCadastrados['Categorias'] || []).map(c => `<option value="${escapeHTML(c.material || '')}">`).join('');
-            return `<div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; gap:10px; flex-wrap:wrap; align-items:center;"><input type="search" id="${id1}" class="form-control" placeholder="${ph1}" value="${escapeHTML(v1)}" oninput="${h1}(this.value)" style="max-width:340px;"><input type="search" id="${id2}" class="form-control" list="${id2}-lista" placeholder="${ph2}" value="${escapeHTML(v2)}" oninput="${h2}(this.value)" style="max-width:300px;"><datalist id="${id2}-lista">${cats}</datalist></div>`;
+            return `<div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; gap:10px; flex-wrap:wrap; align-items:center;"><input type="search" id="${id1}" class="form-control" placeholder="${ph1}" value="${escapeHTML(v1)}" oninput="${h1}(this.value)" style="max-width:340px;"><input type="text" id="${id2}" class="form-control" data-combo-cat="1" autocomplete="off" spellcheck="false" placeholder="${ph2}" value="${escapeHTML(v2)}" oninput="${h2}(this.value)" style="max-width:300px;"></div>`;
         }
         function filtrarArtigosLista(lista, termo, cat) {
             let r = filtrarPorTexto(lista, termo);
@@ -1554,8 +1556,12 @@
                     const ehVend = aba === 'Vendedores';
                     const termo = normTxt(filtroEntidades[aba]).trim();
                     const termoTel = termo.replace(/\s+/g, '');
-                    const filtrados = termo ? listaDados.filter(x => normTxt(x.nome).includes(termo) || (termoTel && normTxt(x.telefone).replace(/\s+/g, '').includes(termoTel))) : listaDados;
-                    barra = barraPesquisaGenerica('pesq-entidade', filtroEntidades[aba], `pesquisarEntidade('${aba}', this.value)`, 'Pesquisar por nome ou telefone...');
+                    // O filtro de saldo é aplicado primeiro: a pesquisa procura só dentro do que está selecionado
+                    const saldoSel = temSaldos ? filtroSaldo[aba] : '';
+                    const base = saldoSel === 'debito' ? listaDados.filter(x => debitoDaEntidade(aba, x.id) > 0.004) : (saldoSel === 'credito' ? listaDados.filter(x => creditoDaEntidade(aba, x.id) > 0.004) : listaDados);
+                    const filtrados = termo ? base.filter(x => normTxt(x.nome).includes(termo) || (termoTel && normTxt(x.telefone).replace(/\s+/g, '').includes(termoTel))) : base;
+                    barra = barraPesquisaGenerica('pesq-entidade', filtroEntidades[aba], `pesquisarEntidade('${aba}', this.value)`, saldoSel === 'debito' ? 'Pesquisar (só com débito)...' : (saldoSel === 'credito' ? 'Pesquisar (só com crédito)...' : 'Pesquisar por nome ou telefone...'));
+                    if (temSaldos) barra = `<div style="display:flex; align-items:center; flex-wrap:wrap; border-bottom:1px solid var(--border);"><div style="padding-left:16px;"><select id="filtro-saldo" class="form-control" style="width:180px;" onchange="filtrarSaldo('${aba}', this.value)"><option value="">Todos</option><option value="debito" ${saldoSel === 'debito' ? 'selected' : ''}>Com débito</option><option value="credito" ${saldoSel === 'credito' ? 'selected' : ''}>Com crédito</option></select></div><div style="flex:1; min-width:260px;">${barra.replace('border-bottom:1px solid var(--border);', '')}</div></div>`;
                     const nCols = 6 + (temTabelaPreco ? 1 : 0) + (temSaldos ? 2 : 0) + (ehVend ? 2 : 0);
                     tableHTML += `<thead><tr><th>Nome</th><th>Morada</th><th>Código Postal</th><th>Telefone</th><th>NIF</th>${temTabelaPreco ? '<th>Tabela de Preço</th>' : ''}${temSaldos ? '<th>Débito</th><th>Crédito</th>' : ''}${ehVend ? '<th>Total de vendas</th><th>Falta liquidar</th>' : ''}<th>Ações</th></tr></thead><tbody>`;
                     if (filtrados.length === 0) tableHTML += `<tr><td colspan="${nCols}" style="text-align:center; color:var(--text-muted); padding:20px;">Nenhum registo encontrado.</td></tr>`;
@@ -1572,20 +1578,19 @@
                     });
                 } else if (aba === 'Categorias') {
                     const termo = normTxt(filtroEntidades.Categorias).trim();
-                    const filtradas = termo ? listaDados.filter(c => normTxt(c.material).includes(termo)) : listaDados;
+                    const filtradas = termo ? listaDados.filter(c => normTxt([c.material, ...(c.subcategorias || [])].join(' ')).includes(termo)) : listaDados;
                     barra = barraPesquisaGenerica('pesq-entidade', filtroEntidades.Categorias, `pesquisarEntidade('Categorias', this.value)`, 'Pesquisar categoria...');
-                    tableHTML += `<thead><tr><th>Material</th><th>Artigos</th><th style="width: 100px;">Ações</th></tr></thead><tbody>`;
-                    if (filtradas.length === 0) tableHTML += `<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:20px;">Nenhuma categoria encontrada.</td></tr>`;
+                    tableHTML += `<thead><tr><th>Material</th><th>Subcategorias</th><th>Artigos</th><th>Artigos fabricados</th><th style="width: 100px;">Ações</th></tr></thead><tbody>`;
+                    if (filtradas.length === 0) tableHTML += `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">Nenhuma categoria encontrada.</td></tr>`;
                     filtradas.forEach(item => {
-                        const arts = [...(dadosCadastrados['Artigos'] || []), ...(dadosCadastrados['Artigos Fabricados'] || []).map(a => ({ ...a, __fabricado: true }))].filter(a => a.categoria === item.material);
-                        const det = arts.length
-                            ? `<table class="inner-table"><tr><th>Código</th><th>Descrição</th><th>Stock</th></tr>${arts.map(a => `<tr><td>${escapeHTML(a.codigo || '')}</td><td>${escapeHTML(a.descricao || a.nome || '')}</td><td>${a.__fabricado ? '<span class="badge badge-info">Fabricado</span>' : (a.semStock ? '—' : (a.stock != null ? a.stock : 0))}</td></tr>`).join('')}</table>`
-                            : `<div style="color:var(--text-muted);">Nenhum artigo nesta categoria.</div>`;
+                        const arts = (dadosCadastrados['Artigos'] || []).filter(a => a.categoria === item.material);
+                        const fabs = (dadosCadastrados['Artigos Fabricados'] || []).filter(a => a.categoria === item.material);
+                        const subs = subcategoriasDe(item.material);
                         tableHTML += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('detalhes-${item.id}', event)">
-                            <td>${escapeHTML(item.material || '')}</td><td>${arts.length}</td>
+                            <td>${escapeHTML(item.material || '')}</td><td>${subs.length ? subs.map(escapeHTML).join(', ') : '-'}</td><td>${arts.length}</td><td>${fabs.length}</td>
                             <td>${botoesAcaoTabela(item.id)}</td>
                         </tr>
-                        <tr id="detalhes-${item.id}" class="details-row"><td colspan="3" style="padding: 10px 20px;">${det}</td></tr>`;
+                        <tr id="detalhes-${item.id}" class="details-row"><td colspan="5" style="padding: 10px 20px;">${detalheCategoriaHtml(subs, arts, fabs)}</td></tr>`;
                     });
                 } else if (aba === 'Artigos') {
                     barra = barraPesquisaDupla('pesq-artigos', filtroArtigos, 'pesquisarArtigos', 'Pesquisar por código ou descrição...', 'pesq-artigos-cat', filtroArtigosCat, 'pesquisarArtigosCat', 'Pesquisar por categoria...');
@@ -1613,9 +1618,9 @@
                     });
                 } else if (aba === 'Artigos Fabricados') {
                     barra = barraPesquisaDupla('pesq-fab', filtroFabricados, 'pesquisarFabricados', 'Pesquisar por código ou descrição...', 'pesq-fab-cat', filtroFabricadosCat, 'pesquisarFabricadosCat', 'Pesquisar por categoria...');
-                    tableHTML += `<thead><tr><th>Código</th><th>Descrição</th><th>Categoria</th><th>Custo Total (€)</th><th>Qtd. Artigos</th><th style="width: 100px;">Ações</th></tr></thead><tbody>`;
+                    tableHTML += `<thead><tr><th>Código</th><th>Descrição</th><th>Categoria</th><th>Subcategoria</th><th>Custo Total (€)</th><th>Qtd. Artigos</th><th style="width: 100px;">Ações</th></tr></thead><tbody>`;
                     const filtrados = filtrarArtigosLista(listaDados, filtroFabricados, filtroFabricadosCat);
-                    if (filtrados.length === 0) tableHTML += `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">Nenhum conjunto encontrado.</td></tr>`;
+                    if (filtrados.length === 0) tableHTML += `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">Nenhum conjunto encontrado.</td></tr>`;
                     filtrados.forEach(item => {
                         let artigosHtml = '';
                         if(item.artigos && item.artigos.length > 0) {
@@ -1631,12 +1636,12 @@
                         tableHTML += `
                         <tr class="clickable-row" onclick="toggleLinhaDetalhes('detalhes-${item.id}', event)">
                             <td>${escapeHTML(item.codigo || '')}</td><td>${escapeHTML(item.descricao || item.nome || '')}</td>
-                            <td>${escapeHTML(item.categoria || '-')}</td>
+                            <td>${escapeHTML(item.categoria || '-')}</td><td>${escapeHTML(item.subcategoria || '-')}</td>
                             <td>${(item.custoTotal || 0).toFixed(2)}</td>
                             <td>${qtdTotal}</td>
                             <td>${botoesAcaoTabela(item.id)}</td>
                         </tr>
-                        <tr id="detalhes-${item.id}" class="details-row"><td colspan="6" style="padding: 10px 20px;">${artigosHtml}</td></tr>`;
+                        <tr id="detalhes-${item.id}" class="details-row"><td colspan="7" style="padding: 10px 20px;">${artigosHtml}</td></tr>`;
                     });
                 
                 }
@@ -1677,7 +1682,7 @@
 
         function creditoDaEntidade(aba, entidadeId) {
             const col = aba === 'Clientes' ? 'NotasCreditoVenda' : 'NotasCreditoFornecedor';
-            const totalNC = (dadosCadastrados[col] || []).filter(n => n.entidadeId === entidadeId && n.status !== 'Anulada').reduce((t, n) => t + (Number(n.valor) || 0), 0);
+            const totalNC = (dadosCadastrados[col] || []).filter(n => n.entidadeId === entidadeId && n.status !== 'Anulada' && !notaDeObra(n)).reduce((t, n) => t + (Number(n.valor) || 0), 0);
             const colsDocs = aba === 'Clientes' ? ['Faturas','FaturasSimplificadas','FaturasRecibo'] : ['FaturasFornecedor','FaturasSimplificadasFornecedor'];
             const aplicado = colsDocs.flatMap(c => dadosCadastrados[c] || []).filter(d => d.status !== 'Anulada' && (d.clienteId === entidadeId || d.fornecedorId === entidadeId)).reduce((t, d) => t + (Number(d.creditoAplicado) || 0), 0);
             return Math.max(0, Math.round((totalNC - aplicado) * 100) / 100);
@@ -1690,7 +1695,7 @@
         window.usarCreditoDocumento = function() {
             const input = document.getElementById('doc-credito'); if (!input) return;
             const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('doc-desconto')?.value) || 0));
-            const total = itensDocumentoTemp.reduce((s, i) => s + i.subtotal, 0) * (1 - pct / 100);
+            const total = itensDocumentoTemp.reduce((s, i) => s + i.subtotal, 0) * (1 - pct / 100) + ivaDosItens(itensDocumentoTemp, pct);
             if (!(total > 0)) { mostrarAlertaCustomizado('Adicione primeiro os artigos da fatura.', 'Atenção'); return; }
             input.value = Math.min(Number(input.max) || 0, total).toFixed(2);
             renderListaItensDocumento('doc');
@@ -1722,7 +1727,7 @@
             return `${formatDataPt(dataISO)}${badge}`;
         }
         function badgeStatus(status) {
-            const mapa = { 'Pago': 'badge-success', 'Concluído': 'badge-success', 'Pendente': 'badge-warning', 'Anulada': 'badge-danger', 'Em Aberto': 'badge-warning', 'Cancelado': 'badge-danger', 'Convertido': 'badge-info', 'Recusado': 'badge-danger', 'Ativa': 'badge-success', 'Cancelada': 'badge-danger', 'Concluída': 'badge-success', 'Atrasada': 'badge-danger' };
+            const mapa = { 'Pago': 'badge-success', 'Concluído': 'badge-success', 'Pendente': 'badge-warning', 'Anulada': 'badge-danger', 'Em Aberto': 'badge-warning', 'Cancelado': 'badge-danger', 'Convertido': 'badge-info', 'Validado': 'badge-success', 'Recusado': 'badge-danger', 'Ativa': 'badge-success', 'Cancelada': 'badge-danger', 'Concluída': 'badge-success', 'Atrasada': 'badge-danger' };
             return `<span class="badge ${mapa[status] || 'badge-muted'}">${escapeHTML(status || '-')}</span>`;
         }
         async function proximoNumeroDocumento(colecaoNome, prefixo) {
@@ -1801,7 +1806,7 @@
                     <div class="form-group" style="grid-column:span 3;"><label>Armazém</label><select id="${containerId}-armazem" class="form-control" ${semSubmeterNoEnter}>${opcoesArmazemHtml(null, '')}</select></div>
                     <div class="form-group" style="grid-column:span ${extra.desconto ? 4 : 3};"><label>${precoSelecionavel === 'custo' ? 'Custo do artigo' : (precoSelecionavel ? 'Tabela de Preço' : 'Preço Unit. (€)')}</label>${campoPreco}</div>
                     <div class="form-group" style="grid-column:span ${extra.desconto ? 3 : 4};"><label>Preço unit. (editável)</label><input type="number" id="${containerId}-precoed" class="form-control" min="0" step="0.01" ${semSubmeterNoEnter}></div>
-                    ${extra.desconto ? `<div class="form-group" style="grid-column:span 3;"><label>Desc. (%)</label><input type="number" id="${containerId}-desc" class="form-control" min="0" max="100" step="0.01" value="0" ${semSubmeterNoEnter}></div>` : ''}<div class="form-group" style="grid-column:span 4;"><label>Total (qtd × preço)</label><input type="text" id="${containerId}-totallinha" class="form-control" readonly tabindex="-1" style="background:#f3f4f6; font-weight:700;" ${semSubmeterNoEnter}></div><div class="form-group" style="grid-column:span 1; align-self:end;"><button type="button" class="btn-salvar" title="Adicionar à lista" aria-label="Adicionar à lista" onclick="adicionarItemDocumento('${containerId}','${movimento}')">+</button></div>
+                    ${extra.desconto ? `<div class="form-group" style="grid-column:span 3;"><label>Desc. (%)</label><input type="number" id="${containerId}-desc" class="form-control" min="0" max="100" step="0.01" value="0" ${semSubmeterNoEnter}></div>` : ''}${extra.iva ? `<div class="form-group" style="grid-column:span 3;"><label>IVA (%)</label><input type="number" id="${containerId}-iva" class="form-control" min="0" max="100" step="0.01" value="23" ${semSubmeterNoEnter}></div>` : ''}<div class="form-group" style="grid-column:span 4;"><label>Total (qtd × preço)</label><input type="text" id="${containerId}-totallinha" class="form-control" readonly tabindex="-1" style="background:#f3f4f6; font-weight:700;" ${semSubmeterNoEnter}></div><div class="form-group" style="grid-column:span 1; align-self:end;"><button type="button" class="btn-salvar" title="Adicionar à lista" aria-label="Adicionar à lista" onclick="adicionarItemDocumento('${containerId}','${movimento}')">+</button></div>
                 </div>
                 ${extra.material ? `<div class="sel-grid" style="margin-top:8px;">
                     <div class="form-group" style="grid-column:span 6;"><label>${extra.rotuloMaterial || 'Material'}</label><input type="text" id="${containerId}-material" class="form-control" maxlength="200" placeholder="${extra.rotuloMaterial ? 'Escreva o ' + extra.rotuloMaterial.toLowerCase() : 'Ex: Aço inox 304, 2mm'}" ${semSubmeterNoEnter}></div>
@@ -1839,7 +1844,8 @@
                 }
                 let opts = '';
                 artigo.precos.forEach((p, idx) => {
-                    const valor = modoCusto ? p.custo : (p.custo + (p.custo * (p.margem / 100))) * (1 + (p.iva != null ? p.iva : 0) / 100);
+                    const semIva = containerId === 'doc' && (window._cfgDocumentoAtual || {}).ivaLinha;
+                    const valor = modoCusto ? p.custo : (p.custo + (p.custo * (p.margem / 100))) * (semIva ? 1 : 1 + (p.iva != null ? p.iva : 0) / 100);
                     opts += `<option value="${valor.toFixed(2)}" ${idx === indiceSugerido ? 'selected' : ''}>${modoCusto ? 'Custo' : 'Preço'} ${idx + 1} — ${formatMoeda(valor)}</option>`;
                 });
                 campoPreco.innerHTML = opts;
@@ -1925,6 +1931,8 @@
             return docEdicaoCtx.itens.filter(i => i.artigoId === artigoId && i.armazem === armazem).reduce((t, i) => t + (Number(i.quantidade) || 0), 0);
         }
         window.adicionarItemDocumento = async function(containerId, movimento) {
+            const cfgAtual = window._cfgDocumentoAtual || {};
+            if (containerId === 'doc' && cfgAtual.clientePrimeiro && !document.getElementById('doc-cliente')?.value) { mostrarAlertaCustomizado('Selecione o cliente antes de selecionar os artigos.', 'Atenção'); return; }
             const artigoId = document.getElementById(`${containerId}-artigo`).value;
             const qtd = parseInt(document.getElementById(`${containerId}-qtd`).value) || 0;
             const _pe = document.getElementById(`${containerId}-precoed`);
@@ -1944,6 +1952,9 @@
             const descItem = campoDescItem ? Math.min(100, Math.max(0, parseFloat(campoDescItem.value) || 0)) : 0;
             const novoItem = { artigoId, codigo: artigo.codigo, categoria: artigo.categoria, descricao: artigo.descricao || '', armazem: armEscolhido, quantidade: qtd, precoUnit: preco, subtotal: qtd * preco * (1 - descItem / 100) };
             if (descItem > 0) novoItem.desconto = descItem;
+            const campoIva = document.getElementById(`${containerId}-iva`);
+            if (campoIva) novoItem.ivaPct = Math.min(100, Math.max(0, parseFloat(campoIva.value) || 0));
+            if (containerId === 'doc' && horasBloqueadasDoc() > 0 && ehLinhaServico(novoItem)) { mostrarAlertaCustomizado('As horas já faturadas não podem ser alteradas.', 'Atenção'); return; }
             const campoMaterial = document.getElementById(`${containerId}-material`);
             if (campoMaterial) {
                 const material = campoMaterial.value.trim();
@@ -1968,7 +1979,7 @@
             mostrarResultadosArtigo(containerId, false);
             renderListaItensDocumento(containerId);
         }
-        window.removerItemDocumento = function(containerId, index) { itensDocumentoTemp.splice(index, 1); renderListaItensDocumento(containerId); }
+        window.removerItemDocumento = function(containerId, index) { if (containerId === 'doc' && horasBloqueadasDoc() > 0 && ehLinhaServico(itensDocumentoTemp[index])) { mostrarAlertaCustomizado('Esta linha tem horas já faturadas: a quantidade de horas não pode ser alterada.', 'Atenção'); return; } itensDocumentoTemp.splice(index, 1); renderListaItensDocumento(containerId); }
         function renderListaItensDocumento(containerId) {
             const lista = document.getElementById(`${containerId}-lista`);
             const totalDiv = document.getElementById(`${containerId}-total`);
@@ -1977,11 +1988,13 @@
             const temMaterial = itensDocumentoTemp.some(i => i.material);
             const temDesc = itensDocumentoTemp.some(i => Number(i.desconto) > 0);
             if (itensDocumentoTemp.length === 0) { lista.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem; margin-top:10px;">Nenhum artigo adicionado.</p>`; totalDiv.innerText = ''; return; }
-            let html = `<table class="inner-table" style="margin-top:14px;"><tr><th>Artigo</th>${temArmazem ? '<th>Armazém</th>' : ''}${temMaterial ? `<th>${rotuloMaterialDoc}</th>` : ''}<th>Qtd</th><th>Preço Unit.</th>${temDesc ? '<th>Desc.</th>' : ''}<th>Subtotal</th><th></th></tr>`;
+            const sep = containerId === 'doc' && (window._cfgDocumentoAtual || {}).separarCodigo;
+            const temIva = itensDocumentoTemp.some(i => i.ivaPct != null);
+            let html = `<table class="inner-table" style="margin-top:14px;"><tr>${sep ? '<th>Código</th><th>Descrição</th>' : '<th>Artigo</th>'}${temArmazem ? '<th>Armazém</th>' : ''}${temMaterial ? `<th>${rotuloMaterialDoc}</th>` : ''}<th>Qtd</th><th>Preço Unit.</th>${temDesc ? '<th>Desc.</th>' : ''}<th>Subtotal</th>${temIva ? '<th>IVA</th>' : ''}<th></th></tr>`;
             let total = 0;
             itensDocumentoTemp.forEach((it, idx) => {
                 total += it.subtotal;
-                html += `<tr><td>${escapeHTML(it.codigo)} - ${escapeHTML(descricaoItem(it))}</td>${temArmazem ? `<td>${it.armazem || '-'}</td>` : ''}${temMaterial ? `<td>${materialCelulaHtml(it)}</td>` : ''}<td>${it.quantidade}</td><td>${formatMoeda(it.precoUnit)}</td>${temDesc ? `<td>${Number(it.desconto) > 0 ? Number(it.desconto).toLocaleString('pt-PT') + '%' : '-'}</td>` : ''}<td>${formatMoeda(it.subtotal)}</td>
+                html += `<tr>${sep ? `<td>${escapeHTML(it.codigo || '')}</td><td>${escapeHTML(descricaoItem(it))}</td>` : `<td>${escapeHTML(it.codigo)} - ${escapeHTML(descricaoItem(it))}</td>`}${temArmazem ? `<td>${it.armazem || '-'}</td>` : ''}${temMaterial ? `<td>${materialCelulaHtml(it)}</td>` : ''}<td>${it.quantidade}</td><td>${formatMoeda(it.precoUnit)}</td>${temDesc ? `<td>${Number(it.desconto) > 0 ? Number(it.desconto).toLocaleString('pt-PT') + '%' : '-'}</td>` : ''}<td>${formatMoeda(it.subtotal)}</td>${temIva ? `<td>${Number(it.ivaPct || 0).toLocaleString('pt-PT')}%</td>` : ''}
                     <td><button type="button" class="btn-action btn-delete" onclick="removerItemDocumento('${containerId}',${idx})" title="Remover"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></td></tr>`;
             });
             html += `</table>`;
@@ -1992,8 +2005,10 @@
                 const valorDesc = total * descPct / 100;
                 totalDiv.innerHTML = `<div style="font-weight:400;color:var(--text-muted);font-size:.9rem;">Subtotal: ${formatMoeda(total)}</div><div style="font-weight:400;color:var(--primary);font-size:.9rem;">Desconto (${descPct.toLocaleString('pt-PT')}%): - ${formatMoeda(valorDesc)}</div><div style="font-weight:700;color:var(--text-dark);">Total dos artigos (quantidade): ${formatMoeda(total)}</div><div>Total com desconto: ${formatMoeda(total - valorDesc)}</div>`;
             } else totalDiv.innerHTML = `<div>Total dos artigos (quantidade): ${formatMoeda(total)}</div>`;
+            const valorIva = ivaDosItens(itensDocumentoTemp, descPct);
+            if (temIva) totalDiv.insertAdjacentHTML('beforeend', `<div style="font-weight:400;font-size:.9rem;">IVA: + ${formatMoeda(valorIva)}</div><div>Total com IVA: ${formatMoeda(total * (1 - descPct / 100) + valorIva)}</div>`);
             const cred = containerId === 'doc' ? Math.max(0, parseFloat(document.getElementById('doc-credito')?.value) || 0) : 0;
-            if (cred > 0) { const liq = total * (1 - descPct / 100), c = Math.min(cred, liq); totalDiv.insertAdjacentHTML('beforeend', `<div style="color:var(--primary);font-size:.9rem;">Crédito de nota: - ${formatMoeda(c)}</div><div>A pagar: ${formatMoeda(liq - c)}</div>`); }
+            if (cred > 0) { const liq = total * (1 - descPct / 100) + valorIva, c = Math.min(cred, liq); totalDiv.insertAdjacentHTML('beforeend', `<div style="color:var(--primary);font-size:.9rem;">Crédito de nota: - ${formatMoeda(c)}</div><div>A pagar: ${formatMoeda(liq - c)}</div>`); }
         }
         window.renderListaItensDocumento = renderListaItensDocumento;
         async function aplicarMovimentoStock(itens, movimento) {
@@ -2039,13 +2054,13 @@
             if (!item.itens || item.itens.length === 0) return '<span style="color:var(--text-muted);">Sem itens associados.</span>';
             const temMat = item.itens.some(i => i.material);
             const temDescI = item.itens.some(i => Number(i.desconto) > 0);
-            let html = `<table class="inner-table"><tr><th>Artigo / Descrição</th><th>Armazém</th>${temMat ? '<th>Material</th>' : ''}<th>Qtd</th><th>Preço Unit.</th>${temDescI ? '<th>Desc.</th>' : ''}<th>Subtotal</th></tr>`;
-            item.itens.forEach(i => { html += `<tr><td>${escapeHTML(i.codigo)} - ${escapeHTML(descricaoItem(i))}</td><td>${i.armazem || '-'}</td>${temMat ? `<td>${materialCelulaHtml(i)}</td>` : ''}<td>${i.quantidade}</td><td>${formatMoeda(i.precoUnit)}</td>${temDescI ? `<td>${Number(i.desconto) > 0 ? Number(i.desconto).toLocaleString('pt-PT') + '%' : '-'}</td>` : ''}<td>${formatMoeda(i.subtotal)}</td></tr>`; });
+            let html = `<table class="inner-table"><tr><th>Artigo / Descrição</th><th>Armazém</th>${temMat ? '<th>Material</th>' : ''}<th>Qtd</th><th>Preço Unit.</th>${temDescI ? '<th>Desc.</th>' : ''}<th>Subtotal</th>${item.itens.some(i => i.ivaPct != null) ? '<th>IVA</th>' : ''}</tr>`;
+            item.itens.forEach(i => { html += `<tr><td>${escapeHTML(i.codigo)} - ${escapeHTML(descricaoItem(i))}</td><td>${i.armazem || '-'}</td>${temMat ? `<td>${materialCelulaHtml(i)}</td>` : ''}<td>${i.quantidade}</td><td>${formatMoeda(i.precoUnit)}</td>${temDescI ? `<td>${Number(i.desconto) > 0 ? Number(i.desconto).toLocaleString('pt-PT') + '%' : '-'}</td>` : ''}<td>${formatMoeda(i.subtotal)}</td>${item.itens.some(x => x.ivaPct != null) ? `<td>${Number(i.ivaPct || 0).toLocaleString('pt-PT')}%</td>` : ''}</tr>`; });
             html += `</table>`;
             const descD = Number(item.desconto) || 0;
-            if (descD > 0 || Number(item.creditoAplicado) > 0) {
+            if (descD > 0 || Number(item.creditoAplicado) > 0 || Number(item.iva) > 0) {
                 const subD = Number(item.subtotal) || item.itens.reduce((s, i) => s + (Number(i.subtotal) || 0), 0);
-                html += `<div style="text-align:right;margin-top:8px;font-size:.85rem;line-height:1.6;"><div style="color:var(--text-muted);">Subtotal: ${formatMoeda(subD)}</div>${descD > 0 ? `<div style="color:var(--primary);">Desconto (${descD.toLocaleString('pt-PT')}%): - ${formatMoeda(subD * descD / 100)}</div>` : ''}${Number(item.creditoAplicado) > 0 ? `<div style="color:var(--primary);">Crédito de nota: - ${formatMoeda(item.creditoAplicado)}</div>` : ''}<div style="font-weight:700;">Total: ${formatMoeda(item.total)}</div></div>`;
+                html += `<div style="text-align:right;margin-top:8px;font-size:.85rem;line-height:1.6;"><div style="color:var(--text-muted);">Subtotal: ${formatMoeda(subD)}</div>${descD > 0 ? `<div style="color:var(--primary);">Desconto (${descD.toLocaleString('pt-PT')}%): - ${formatMoeda(subD * descD / 100)}</div>` : ''}${Number(item.iva) > 0 ? `<div>IVA: + ${formatMoeda(item.iva)}</div>` : ''}${Number(item.creditoAplicado) > 0 ? `<div style="color:var(--primary);">Crédito de nota: - ${formatMoeda(item.creditoAplicado)}</div>` : ''}<div style="font-weight:700;">Total: ${formatMoeda(item.total != null ? item.total : item.valor)}</div></div>`;
             }
             return html;
         }
@@ -2083,7 +2098,7 @@
         };
         function filtrarDocs(chave, lista) {
             const f = filtroDocs[chave] || { t: '', s: '' }, t = f.t.trim().toLowerCase();
-            return lista.filter(d => (!f.s || d.status === f.s) && (!t || [d.numero, d.clienteNome, d.fornecedorNome, d.entidadeNome, d.origemNumero, d.status, ...(d.itens || []).flatMap(i => [i.codigo, i.descricao, i.material])].join(' ').toLowerCase().includes(t)));
+            return lista.filter(d => (!f.s || d.status === f.s || (f.s === 'Validado' && d.status === 'Convertido' && chave === 'Orçamentos')) && (!t || [d.numero, d.clienteNome, d.fornecedorNome, d.entidadeNome, d.origemNumero, d.status, ...(d.itens || []).flatMap(i => [i.codigo, i.descricao, i.material])].join(' ').toLowerCase().includes(t)));
         }
         function barraDocs(chave, opcoesEstado, extra) {
             const f = filtroDocs[chave] || { t: '', s: '' };
@@ -2095,7 +2110,7 @@
                 const emDivida = lp.reduce((t, d) => t + (Number(d.total) || 0) - (Number(d.valorPago) || 0), 0);
                 pend = `<button type="button" class="${f.s === 'Pendente' ? 'btn-salvar' : 'btn-cancelar'}" onclick="filtrarDocsUI('${chave}', null, '${f.s === 'Pendente' ? '' : 'Pendente'}')">Pendentes (${lp.length}) · ${formatMoeda(emDivida)} em dívida</button>`;
             }
-            return `<div style="padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; border-bottom:1px solid var(--border);"><input type="search" id="pesq-docs" class="form-control" placeholder="Pesquisar por número ou nome..." value="${escapeHTML(f.t)}" oninput="filtrarDocsUI('${chave}', this.value, null)" style="max-width:320px;"><select class="form-control" style="max-width:200px;${chave === 'Guia de Remessa' ? 'display:none;' : ''}" onchange="filtrarDocsUI('${chave}', null, this.value)">${ops.map(v => `<option value="${v}" ${f.s === v ? 'selected' : ''}>${({'': 'Todos os estados', 'Pendente': 'Só pendentes', 'Pago': 'Só pagos', 'Anulada': 'Só anuladas', 'Em Aberto': 'Só em aberto', 'Recusado': 'Só recusados', 'Convertido': 'Só convertidos'})[v] || v}</option>`).join('')}</select>${pend}${extra || ''}</div>`;
+            return `<div style="padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; border-bottom:1px solid var(--border);"><input type="search" id="pesq-docs" class="form-control" placeholder="Pesquisar por número ou nome..." value="${escapeHTML(f.t)}" oninput="filtrarDocsUI('${chave}', this.value, null)" style="max-width:320px;"><select class="form-control" style="max-width:200px;${chave === 'Guia de Remessa' ? 'display:none;' : ''}" onchange="filtrarDocsUI('${chave}', null, this.value)">${ops.map(v => `<option value="${v}" ${f.s === v ? 'selected' : ''}>${({'': 'Todos os estados', 'Pendente': 'Só pendentes', 'Pago': 'Só pagos', 'Anulada': 'Só anuladas', 'Em Aberto': 'Só em aberto', 'Recusado': 'Só recusados', 'Convertido': 'Só convertidos', 'Validado': 'Só validados'})[v] || v}</option>`).join('')}</select>${pend}${extra || ''}</div>`;
         }
         window.filtrarOrigemUI = function(chave, t, o) {
             const f = filtroDocs[chave] || (filtroDocs[chave] = { t: '', s: '' });
@@ -2118,8 +2133,8 @@
             const cfgBD = DOCUMENTOS_REGISTRY[chave] || {};
             const ic = (p) => `<svg viewBox="0 0 24 24"><path d="${p}"></path></svg>`;
             return `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfgBD.impressaoFn ? `${cfgBD.impressaoFn}('${item.id}')` : `imprimirDocumento('${chave}','${item.id}')`}" title="Ver / Imprimir / PDF">${ic('M6 9V3h12v6M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1M7 14h10v7H7zM10 17h4M17.5 12h.01')}</button>`
-                + (cfgBD.edicao && item.status !== 'Anulada' && item.status !== 'Convertido' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); editarDocumento('${chave}','${item.id}')" title="Editar">${SVG_EDIT}</button>` : '')
-                + (item.status !== 'Anulada' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); anularDocumento('${chave}','${item.id}')" title="Anular">${ic('M18 6L6 18M6 6l12 12')}</button>` : '');
+                + (cfgBD.edicao && item.status !== 'Anulada' && item.status !== 'Convertido' && item.status !== 'Validado' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); editarDocumento('${chave}','${item.id}')" title="Editar">${SVG_EDIT}</button>` : '')
+                + (item.status !== 'Anulada' && chave !== 'Orçamentos' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); anularDocumento('${chave}','${item.id}')" title="Anular">${ic('M18 6L6 18M6 6l12 12')}</button>` : '');
         }
         window.editarDocumento = function(chave, id) {
             const cfg = DOCUMENTOS_REGISTRY[chave]; if (!cfg || !TELAS_ESPECIAIS[chave] || !TELAS_ESPECIAIS[chave].cadastro) return;
@@ -2132,6 +2147,7 @@
             try {
                 await updateDoc(doc(db, cfg.collection, id), { status: 'Anulada', anuladaEm: new Date().toISOString() });
                 await sincronizarHorasFatura(cfg.collection, { numero: d.numero, itens: [] });
+                if (cfg.collection === 'Devoluções Pagamento' && d.pagamento && d.status !== 'Anulada') await registarMovimentoPagamento(d.pagamento, Number(d.valor) || 0, hojeISO(), 'Entrada', `Anulação da devolução ${d.numero}`);
                 if (cfg.movimentoStock !== 'nenhum' && !d.semMovimentoStock) await aplicarMovimentoStock(d.itens || [], cfg.movimentoStock === 'saida' ? 'entrada' : 'saida');
                 mostrarAlertaCustomizado('Documento anulado.', 'Sucesso');
             } catch (e) { mostrarAlertaCustomizado('Erro ao anular.', 'Erro'); }
@@ -2178,7 +2194,7 @@
                 </div>
                 <div class="pg">Página 1 / 1</div>
                 <table><thead><tr>${mkCab(modo)}</tr></thead><tbody>${linhas}</tbody></table>
-                <div class="tot" style="${modo === 'semvalor' ? 'display:none' : ''}">${desc ? `<div><span>Subtotal</span><span>${formatMoeda(subtotalDoc)}</span></div><div><span>Desconto (${desc.toLocaleString('pt-PT')}%)</span><span>- ${formatMoeda(subtotalDoc * desc / 100)}</span></div>` : ''}${Number(d.creditoAplicado) > 0 ? `<div><span>Crédito de nota</span><span>- ${formatMoeda(d.creditoAplicado)}</span></div>` : ''}<div style="font-weight:700;font-size:14px"><span>Total</span><span>${formatMoeda(totalDoc)}</span></div></div>
+                <div class="tot" style="${modo === 'semvalor' ? 'display:none' : ''}">${desc ? `<div><span>Subtotal</span><span>${formatMoeda(subtotalDoc)}</span></div><div><span>Desconto (${desc.toLocaleString('pt-PT')}%)</span><span>- ${formatMoeda(subtotalDoc * desc / 100)}</span></div>` : ''}${Number(d.iva) > 0 ? `<div><span>IVA</span><span>${formatMoeda(d.iva)}</span></div>` : ''}${Number(d.creditoAplicado) > 0 ? `<div><span>Crédito de nota</span><span>- ${formatMoeda(d.creditoAplicado)}</span></div>` : ''}<div style="font-weight:700;font-size:14px"><span>Total</span><span>${formatMoeda(totalDoc)}</span></div></div>
                 ${anexoHtml}
                 </body></html>`; };
             if (cfg.collection === 'Faturas pro forma' || cfg.collection === 'GuiaRemessa' || cfg.collection === 'NotasEncomendaFornecedor') {
@@ -2376,13 +2392,13 @@
                     let html = `<table class="elegant-table"><thead><tr><th>Número</th>${cfg.exigeCliente ? `<th>${cfg.entidadeLabel || 'Cliente'}</th>` : ''}<th>Data</th>${cfg.materialRotulo ? `<th>${cfg.materialRotulo}</th>` : ''}<th>Desconto</th><th>Total</th><th>Status</th><th style="min-width:200px;">Ações</th></tr></thead><tbody>`;
                     [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                         html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)">
-                            <td>${escapeHTML(item.numero)}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}<div style="font-size:.75rem;color:var(--text-muted);">${escapeHTML([...new Set((item.itens || []).map(i => i.descricao).filter(Boolean))].join(', ') || '')}</div></td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(item.status)}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
-                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.recusarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); ${cfg.recusarFn}('${item.id}')" title="Marcar como recusado"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
+                            <td>${escapeHTML(item.numero)}${cfg.campoObra && item.obraTexto ? `<div style="font-size:.75rem;color:var(--text-muted);">Obra: ${escapeHTML(item.obraTexto)}</div>` : ''}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}${cfg.materialUnico ? '' : `<div style="font-size:.75rem;color:var(--text-muted);">${escapeHTML([...new Set((item.itens || []).map(i => i.descricao).filter(Boolean))].join(', ') || '')}</div>`}</td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(cfg.campoObra ? estadoOrcamento(item) : item.status)}${cfg.campoObra && totalPagoOrc(item) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Recebido ${formatMoeda(totalPagoOrc(item))}</div>` : ''}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
+                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.validarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.validarFn}('${item.id}')" title="Validado (aceite pelo cliente): abre a folha de obra" aria-label="Validado"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></button>` : ''}${cfg.campoObra && item.status === 'Validado' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); abrirPagamentosOrcamento('${item.id}')" title="Pagamentos do cliente" aria-label="Pagamentos"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.recusarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); ${cfg.recusarFn}('${item.id}')" title="Marcar como recusado"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
                         </tr>
                         <tr id="det-${item.id}" class="details-row"><td colspan="${(cfg.exigeCliente ? 7 : 6) + (cfg.materialRotulo ? 1 : 0)}" style="padding:10px 20px;">${detalheItensHtml(item)}${anexoPagamentosHtml(item)}</td></tr>`;
                     });
                     html += `</tbody></table>`;
-                    display.innerHTML = barraDocs(chave, cfg.collection === 'Faturas pro forma' ? ['', 'Em Aberto', 'Recusado', 'Convertido', 'Anulada'] : null, cfg.ligarArtigos ? `<button type="button" class="btn-cancelar" onclick="irParaTela('Tabelas','Artigos','Artigos')" title="Ver a página Artigos para alterar preços">Abrir Artigos (alterar preços)</button>` : '') + html;
+                    display.innerHTML = barraDocs(chave, cfg.collection === 'Faturas pro forma' ? ['', 'Em Aberto', 'Recusado', 'Convertido', 'Anulada'] : (cfg.campoObra ? ['', 'Em Aberto', 'Recusado', 'Validado'] : null), cfg.ligarArtigos ? `<button type="button" class="btn-cancelar" onclick="irParaTela('Tabelas','Artigos','Artigos')" title="Ver a página Artigos para alterar preços">Abrir Artigos (alterar preços)</button>` : '') + html;
                     if (document.activeElement && document.activeElement.id === 'pesq-docs') manterFoco('pesq-docs');
                 },
                 cadastro: function(docEdit) {
@@ -2398,24 +2414,28 @@
                         <div class="cad-doc">
                             <fieldset class="cad-fs">
                                 <legend>Dados do documento</legend>
-                                ${cfg.exigeCliente ? `<div class="cad-row"><label>${cfg.entidadeLabel || 'Cliente'}</label><select id="doc-cliente" class="form-control" required onchange="mostrarDadosEntidade('${cfg.entidadeCollection || 'Clientes'}', this.value); atualizarCreditoDocumento()">${opcoesCliente}</select></div><div id="doc-cliente-info" style="font-size:0.78rem; color:var(--text-muted); margin:-4px 0 8px 104px;"></div>` : ''}
+                                ${cfg.exigeCliente ? `<div class="cad-row"><label>${cfg.entidadeLabel || 'Cliente'}</label><select id="doc-cliente" class="form-control" required onchange="mostrarDadosEntidade('${cfg.entidadeCollection || 'Clientes'}', this.value); atualizarCreditoDocumento(); trancarArtigosSemCliente()">${opcoesCliente}</select></div><div id="doc-cliente-info" style="font-size:0.78rem; color:var(--text-muted); margin:-4px 0 8px 104px;"></div>` : ''}
                                 ${cfg.materialUnico ? `<div class="cad-row"><label>${cfg.materialRotulo || 'Registo'}</label><input id="doc-registo" class="form-control" maxlength="200" value="${escapeHTML(docEdit?.registro || '')}" placeholder="Indique o registo da fatura" required></div>` : ''}
+                                ${cfg.campoObra ? `<div class="cad-row"><label>Obra *</label><input type="text" id="doc-obra" class="form-control" maxlength="200" placeholder="Qual é a obra?" value="${escapeHTML(docEdit?.obraTexto || '')}"></div>` : ''}
                                 <div class="cad-row"><label>Data</label><input type="date" id="doc-data" class="form-control" value="${docEdit && docEdit.data ? docEdit.data : hojeISO()}"></div>
                                 ${(!cfg.campoEntidadeId || cfg.exigeVendedor) ? `<div class="cad-row"><label title="Não aparece na impressão">Vendedor *</label><select id="doc-vendedor" class="form-control" required>${opcoesSelectNovo((dadosCadastrados['Vendedores'] || []).map(v => ({ value: v.id, label: v.nome })), docEdit ? docEdit.vendedorId : '', 'Selecione...')}</select></div>` : ''}
                                 <div class="cad-row"><label>Desconto (%)</label><input type="number" id="doc-desconto" class="form-control" min="0" max="100" step="0.01" value="${docEdit ? (Number(docEdit.desconto) || 0) : 0}" oninput="renderListaItensDocumento('doc')"></div>
                                 ${cfg.aplicaCredito ? `<div class="cad-row"><label>Crédito de nota</label><div style="flex:1"><input type="number" id="doc-credito" class="form-control" min="0" step="0.01" max="0" value="${docEdit ? (Number(docEdit.creditoAplicado) || 0) : 0}" oninput="renderListaItensDocumento('doc')"><div id="doc-credito-info" style="font-size:.75rem;color:var(--text-muted);margin-top:3px;">Selecione o cliente para consultar o crédito.</div></div></div>` : ''}
                                 ${cfg.statusInicial === 'Pago' ? `<div class="cad-row"><label>Pagamento</label><select id="doc-pagamento" class="form-control">${opcoesMetodoPagamento(docEdit ? (docEdit.pagamento || '') : '', true)}</select></div>` : ''}
                             </fieldset>
-                            <fieldset class="cad-fs">
+                            <fieldset class="cad-fs" id="doc-fs-artigos">
                                 <legend>Artigos</legend>
+                                ${cfg.clientePrimeiro ? `<p id="doc-aviso-cliente" style="margin:0 0 8px; font-size:.8rem; font-weight:600; color:var(--danger);">Selecione primeiro ${cfg.entidadeCollection === 'Fichas de Serviço' ? 'a obra (cliente)' : 'o cliente'} para poder escolher os artigos.</p>` : ''}
+                                ${cfg.kits ? seletorKitsHtml() : ''}
                                 ${cfg.criarArtigo ? painelCriarArtigoHtml() : ''}
-                                ${renderSeletorArtigoDocumento('doc', cfg.movimentoStock, cfg.precoSelecionavel, { material: cfg.material && !cfg.materialUnico && !(cfg.materialSoNovo && docEdit), rotuloMaterial: cfg.materialRotulo, imagem: cfg.materialImagem, desconto: descSelector })}
+                                ${renderSeletorArtigoDocumento('doc', cfg.movimentoStock, cfg.precoSelecionavel, { material: cfg.material && !cfg.materialUnico && !(cfg.materialSoNovo && docEdit), rotuloMaterial: cfg.materialRotulo, imagem: cfg.materialImagem, desconto: descSelector, iva: cfg.ivaLinha })}
                             </fieldset>
                         </div>
                     `;
                     document.getElementById('modal-titulo').innerText = docEdit ? `Editar ${cfg.singular} ${docEdit.numero || ''}` : `Novo(a) ${cfg.singular}`;
                     document.getElementById('btn-guardar-texto').innerText = docEdit ? 'Guardar alterações' : `Guardar ${cfg.singular}`;
                     abrirModal('700px');
+                    prepararFormularioDocumento(cfg);
                     if (docEdit && cfg.exigeCliente) mostrarDadosEntidade(cfg.entidadeCollection || 'Clientes', docEdit[campoIdSel]);
                     if (cfg.aplicaCredito) atualizarCreditoDocumento();
                     renderListaItensDocumento('doc');
@@ -2431,13 +2451,17 @@
                         }
                         const vendObrig = document.getElementById('doc-vendedor');
                         if (vendObrig && !vendObrig.value) { mostrarAlertaCustomizado('Tem de selecionar o vendedor antes de guardar.', 'Atenção'); return; }
+                        const obraTexto = (document.getElementById('doc-obra')?.value || '').trim();
+                        if (cfg.campoObra && !obraTexto) { mostrarAlertaCustomizado('Indique qual é a obra (Dados do documento).', 'Atenção'); return; }
+                        if (docEdit && horasBloqueadasDoc() > 0 && Math.abs(horasDosItens(itensDocumentoTemp) - horasBloqueadasDoc()) > 0.001) { mostrarAlertaCustomizado('A quantidade de horas já faturadas não pode ser alterada.', 'Atenção'); return; }
                         const btnSalvar = document.getElementById('btn-guardar-texto'); btnSalvar.disabled = true; btnSalvar.innerText = "A guardar...";
                         const registoDoc = cfg.materialUnico ? (document.getElementById('doc-registo')?.value || '').trim() : '';
                         if (cfg.materialUnico && !registoDoc) { mostrarAlertaCustomizado('Indique o registo da fatura.', 'Atenção'); return; }
                         if (cfg.materialUnico) itensDocumentoTemp.forEach(i => { i.material = registoDoc; });
                         const subtotalDoc = itensDocumentoTemp.reduce((s, i) => s + i.subtotal, 0);
                         const descontoDoc = Math.min(100, Math.max(0, parseFloat(document.getElementById('doc-desconto').value) || 0));
-                        const brutoTotal = subtotalDoc * (1 - descontoDoc / 100);
+                        const ivaDoc = Math.round(ivaDosItens(itensDocumentoTemp, descontoDoc) * 100) / 100; // IVA calculado depois do desconto
+                        const brutoTotal = subtotalDoc * (1 - descontoDoc / 100) + ivaDoc;
                         const creditoAplicado = cfg.aplicaCredito ? Math.round((Math.min(brutoTotal, Math.max(0, parseFloat(document.getElementById('doc-credito')?.value) || 0))) * 100) / 100 : 0;
                         const total = Math.max(0, Math.round((brutoTotal - creditoAplicado) * 100) / 100);
                         if (cfg.aplicaCredito && creditoAplicado > creditoAplicavelDocumento(cfg, entidadeId, docEdit) + 0.005) { mostrarAlertaCustomizado('O crédito indicado é superior ao crédito disponível.', 'Atenção'); return; }
@@ -2446,7 +2470,7 @@
                         const pagEl = document.getElementById('doc-pagamento');
                         const pagamentoSel = pagEl ? pagEl.value : (docEdit ? (docEdit.pagamento || '') : '');
                         if (docEdit) {
-                            const dadosEd = { subtotal: subtotalDoc, desconto: descontoDoc, registro: registoDoc || (docEdit.registro || ''), creditoAplicado, pagamento: pagamentoSel, vendedorId: vend ? vend.id : (docEdit.vendedorId || null), vendedorNome: vend ? vend.nome : (docEdit.vendedorNome || ''), data: document.getElementById('doc-data').value || hojeISO(), itens: itensDocumentoTemp, total, editadoEm: new Date().toISOString() };
+                            const dadosEd = { ...(cfg.ivaLinha || docEdit.iva != null ? { iva: ivaDoc } : {}), ...(cfg.campoObra ? { obraTexto } : {}), subtotal: subtotalDoc, desconto: descontoDoc, registro: registoDoc || (docEdit.registro || ''), creditoAplicado, pagamento: pagamentoSel, vendedorId: vend ? vend.id : (docEdit.vendedorId || null), vendedorNome: vend ? vend.nome : (docEdit.vendedorNome || ''), data: document.getElementById('doc-data').value || hojeISO(), itens: itensDocumentoTemp, total, editadoEm: new Date().toISOString() };
                             if (cfg.exigeCliente) { dadosEd[campoId] = entidadeId; dadosEd[campoNome] = entidadeNome; }
                             if (cfg.reciboFn && (docEdit.status === 'Pago' || docEdit.status === 'Pendente')) { const vp = Number(docEdit.valorPago) || 0; dadosEd.status = ((vp > 0 && vp >= total - 0.005) || (creditoAplicado > 0 && total <= 0)) ? 'Pago' : 'Pendente'; }
                             try {
@@ -2462,7 +2486,7 @@
                             return;
                         }
                         const numero = await proximoNumeroDocumento(cfg.collection, cfg.prefixo);
-                        const dados = { subtotal: subtotalDoc, desconto: descontoDoc, registro: registoDoc, creditoAplicado, pagamento: pagamentoSel, vendedorId: vend ? vend.id : null, vendedorNome: vend ? vend.nome : '', numero, data: document.getElementById('doc-data').value || hojeISO(), itens: itensDocumentoTemp, total, status: (cfg.reciboFn && creditoAplicado > 0 && total <= 0) ? 'Pago' : cfg.statusInicial, criadoEm: new Date().toISOString() };
+                        const dados = { ...(cfg.ivaLinha ? { iva: ivaDoc } : {}), ...(cfg.campoObra ? { obraTexto } : {}), subtotal: subtotalDoc, desconto: descontoDoc, registro: registoDoc, creditoAplicado, pagamento: pagamentoSel, vendedorId: vend ? vend.id : null, vendedorNome: vend ? vend.nome : '', numero, data: document.getElementById('doc-data').value || hojeISO(), itens: itensDocumentoTemp, total, status: (cfg.reciboFn && creditoAplicado > 0 && total <= 0) ? 'Pago' : cfg.statusInicial, criadoEm: new Date().toISOString() };
                         if (cfg.exigeCliente) { dados[campoId] = entidadeId; dados[campoNome] = entidadeNome; }
                         try {
                             await addDoc(collection(db, cfg.collection), dados);
@@ -2483,16 +2507,19 @@
         async function sincronizarHorasFatura(colecao, fatura) {
             if (!['Faturas', 'FaturasSimplificadas', 'FaturasRecibo'].includes(colecao) || !fatura || !fatura.numero) return;
             const antigas = (dadosCadastrados['Horas de Serviço'] || []).filter(h => h.origemFaturaNumero === fatura.numero);
+            const porReusar = [...antigas];
             for (const h of antigas) await deleteDoc(doc(db, 'Horas de Serviço', h.id));
             if (fatura.origemObraId) return; // fatura de obra: as horas já estão lançadas na folha de obra
             for (const it of (fatura.itens || [])) {
                 const art = (dadosCadastrados['Artigos'] || []).find(a => a.id === it.artigoId);
                 if (normTxt((art && art.categoria) || it.categoria).trim() !== 'servico prestado') continue;
                 const q = Number(it.quantidade) || 0;
+                const iAnt = porReusar.findIndex(h => h.artigoId === it.artigoId && Math.abs((Number(h.horas) || 0) - q) < 0.001);
+                const ant = iAnt >= 0 ? porReusar.splice(iAnt, 1)[0] : null; // mantém a divisão normais/extra já confirmada
                 await addDoc(collection(db, 'Horas de Serviço'), {
                     origemFaturaNumero: fatura.numero, registo: antigas.find(h => h.artigoId === it.artigoId)?.registo || it.material || fatura.registro || '', data: fatura.data || hojeISO(), clienteId: fatura.clienteId || null,
                     artigoId: it.artigoId, artigoCodigo: it.codigo || '', artigoDescricao: descricaoItem(it),
-                    horasNormais: q, horasExtra: 0, horas: q, precoHora: Number(it.precoUnit) || 0,
+                    horasNormais: ant ? hsNormais(ant) : q, horasExtra: ant ? hsExtra(ant) : 0, horasVerificadas: !!(ant && ant.horasVerificadas), horas: q, precoHora: Number(it.precoUnit) || 0,
                     descricao: descricaoItem(it), criadoEm: new Date().toISOString()
                 });
             }
@@ -2526,7 +2553,7 @@
         window.emitirReciboDeFatura = (colecaoOrigem, faturaId) => emitirRecibo(colecaoOrigem, faturaId, 'RecibosVenda', 'REC', 'clienteId', 'clienteNome');
 
         /* ---- Documentos > Venda ---- */
-        registrarDocumentoComItens('Faturas', { collection: 'Faturas', singular: 'Fatura', prefixo: 'FT', exigeCliente: true, aplicaCredito: true, movimentoStock: 'saida', statusInicial: 'Pendente', reciboFn: 'emitirReciboDeFatura', precoSelecionavel: true });
+        registrarDocumentoComItens('Faturas', { armazemPadrao: true, clientePrimeiro: true, separarCodigo: true, collection: 'Faturas', singular: 'Fatura', prefixo: 'FT', exigeCliente: true, aplicaCredito: true, movimentoStock: 'saida', statusInicial: 'Pendente', reciboFn: 'emitirReciboDeFatura', precoSelecionavel: true });
         registrarDocumentoComItens('Faturas Simplificada', { collection: 'FaturasSimplificadas', singular: 'Fatura Simplificada', aplicaCredito: true, prefixo: 'FS', exigeCliente: false, movimentoStock: 'saida', statusInicial: 'Pago', precoSelecionavel: true });
         registrarDocumentoComItens('Faturas-Recibo', { collection: 'FaturasRecibo', singular: 'Fatura-Recibo', aplicaCredito: true, prefixo: 'FR', exigeCliente: true, movimentoStock: 'saida', statusInicial: 'Pago', precoSelecionavel: true });
 
@@ -2586,18 +2613,19 @@
                     return;
                 }
                 display.style.textAlign = 'left'; display.style.padding = '0';
+                numerarObrasSemNumero();
                 const t = filtroObras.t.trim().toLowerCase();
-                const lista = todas.filter(o => (!filtroObras.s || (filtroObras.s === 'Concluído' ? o.status === 'Concluído' : o.status !== 'Concluído')) && (!t || [o.clienteNome, o.descricao, o.status].join(' ').toLowerCase().includes(t)));
+                const lista = todas.filter(o => (!filtroObras.s || (filtroObras.s === 'Concluído' ? o.status === 'Concluído' : o.status !== 'Concluído')) && (!t || [o.numero, o.orcamentoNumero, o.clienteNome, o.descricao, o.status].join(' ').toLowerCase().includes(t)));
                 const nConc = todas.filter(o => o.status === 'Concluído').length, nAb = todas.length - nConc;
                 const chip = (v, txt, n) => `<button type="button" class="${filtroObras.s === v ? 'btn-salvar' : 'btn-cancelar'}" onclick="filtrarObrasUI(null, '${filtroObras.s === v ? '' : v}')">${txt} (${n})</button>`;
                 const barra = `<div style="padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; border-bottom:1px solid var(--border);"><input type="search" id="pesq-obras" class="form-control" placeholder="Pesquisar por cliente ou obra..." value="${escapeHTML(filtroObras.t)}" oninput="filtrarObrasUI(this.value, null)" style="max-width:320px;">${chip('Em Aberto', 'Em aberto', nAb)}${chip('Concluído', 'Concluídas', nConc)}</div>`;
-                let html = barra + `<table class="elegant-table"><thead><tr><th>Cliente</th><th>Obra / Descrição</th><th>Data Início</th><th>Total atual</th><th>Status</th><th style="width:130px;">Ações</th></tr></thead><tbody>`;
-                if (lista.length === 0) html += `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">Nenhuma obra encontrada.</td></tr>`;
+                let html = barra + `<table class="elegant-table"><thead><tr><th>Número</th><th>Cliente</th><th>Obra / Descrição</th><th>Data Início</th><th>Total atual</th><th>Status</th><th style="width:130px;">Ações</th></tr></thead><tbody>`;
+                if (lista.length === 0) html += `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">Nenhuma obra encontrada.</td></tr>`;
                 [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                     const r = resumoObra(item), aberta = item.status !== 'Concluído';
-                    html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)"><td>${escapeHTML(item.clienteNome)}</td><td>${escapeHTML(item.descricao)}</td><td>${formatDataPt(item.dataInicio)}</td><td>${formatMoeda(r.total)}</td><td>${badgeStatus(item.status)}</td>
+                    html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)"><td><strong>${escapeHTML(item.numero || '—')}</strong>${item.orcamentoNumero ? `<div style="font-size:.75rem;color:var(--text-muted);">${escapeHTML(item.orcamentoNumero)}</div>` : ''}</td><td>${escapeHTML(item.clienteNome)}</td><td>${escapeHTML(item.descricao)}</td><td>${formatDataPt(item.dataInicio)}</td><td>${formatMoeda(r.total)}</td><td>${badgeStatus(item.status)}</td>
                         <td><div class="action-buttons">${aberta ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); concluirObra('${item.id}')" title="Concluir obra e gerar fatura"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${botaoEditarNovo('Fichas de Serviço', item.id)}${botaoExcluirNovo('Fichas de Serviço', item.id)}</div></td></tr>
-                        <tr id="det-${item.id}" class="details-row"><td colspan="6" style="padding:10px 20px;">${detalheObraHtml(item)}${aberta ? `<div style="text-align:right;margin-top:10px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;"><button type="button" class="btn-cancelar" onclick="novaNotaCreditoDaObra('${item.id}')">+ Nota de crédito (material devolvido)</button><button type="button" class="btn-salvar" onclick="concluirObra('${item.id}')">Concluir obra e gerar fatura</button></div>` : ''}</td></tr>`;
+                        <tr id="det-${item.id}" class="details-row"><td colspan="7" style="padding:10px 20px;">${detalheObraOrcamentoHtml(item)}${detalheObraHtml(item)}${aberta ? `<div style="text-align:right;margin-top:10px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;"><button type="button" class="btn-cancelar" onclick="novaNotaCreditoDaObra('${item.id}')">+ Nota de crédito (material devolvido)</button><button type="button" class="btn-salvar" onclick="concluirObra('${item.id}')">Concluir obra e gerar fatura</button></div>` : ''}</td></tr>`;
                 });
                 html += `</tbody></table>`;
                 display.innerHTML = html;
@@ -2619,9 +2647,20 @@
         window.concluirObra = async function(id) {
             const obra = (dadosCadastrados['Fichas de Serviço'] || []).find(o => o.id === id);
             if (!obra || obra.status === 'Concluído') return;
+            if (faturaDaObra(obra)) { mostrarAlertaCustomizado(`Esta obra já foi faturada em ${obra.faturaNumero}.`, 'Atenção'); return; }
             const r = resumoObra(obra);
-            if (r.material.length === 0 && r.valorHoras <= 0) { mostrarAlertaCustomizado('Esta obra ainda não tem material (guias de remessa) nem horas de serviço com valor.', 'Atenção'); return; }
-            if (!confirm(`Concluir a obra "${obra.descricao}" e gerar a fatura?\n\nMaterial (guias): ${formatMoeda(r.totalGuias)}\nNotas de crédito: - ${formatMoeda(r.totalNC)}\nMão de obra (${r.totalHoras} h): ${formatMoeda(r.valorHoras)}\nTOTAL: ${formatMoeda(r.total)}`)) return;
+            const orc = orcamentoDaObra(obra);
+            const temReal = r.material.length > 0 || r.valorHoras > 0;
+            let usarOrc = !!orc && !temReal;
+            if (orc && temReal) {
+                const op = prompt(`Que valor faturar?\n1 - Valor do orçamento ${orc.numero}: ${formatMoeda(orc.total)}\n2 - Material e horas lançados na obra: ${formatMoeda(r.total)}`);
+                if (op !== '1' && op !== '2') return;
+                usarOrc = op === '1';
+            }
+            if (!orc && !temReal) { mostrarAlertaCustomizado('Esta obra ainda não tem material (guias de remessa) nem horas de serviço com valor.', 'Atenção'); return; }
+            const recebido = orc ? totalPagoOrc(orc) : 0;
+            const resumoTxt = usarOrc ? `Valor do orçamento ${orc.numero}` : `Material (guias): ${formatMoeda(r.totalGuias)}\nNotas de crédito: - ${formatMoeda(r.totalNC)}\nMão de obra (${r.totalHoras} h): ${formatMoeda(r.valorHoras)}`;
+            if (!confirm(`Concluir a obra "${obra.descricao}" e gerar a fatura?\n\n${resumoTxt}\nTOTAL: ${formatMoeda(usarOrc ? orc.total : r.total)}${recebido > 0 ? `\nJá recebido do cliente: ${formatMoeda(recebido)}` : ''}`)) return;
             const vendedores = dadosCadastrados['Vendedores'] || [];
             if (!vendedores.length) { mostrarAlertaCustomizado('Cadastre pelo menos um vendedor antes de concluir a obra.', 'Atenção'); return; }
             const escolha = vendedores.length === 1 ? 1 : Number(prompt('Indique o número do vendedor: ' + vendedores.map((v,i) => `${i + 1} - ${v.nome}`).join(' | ')));
@@ -2629,14 +2668,19 @@
             if (!vendedor) { mostrarAlertaCustomizado('A obra não foi concluída: é obrigatório indicar o vendedor responsável.', 'Atenção'); return; }
             try {
                 const numero = await proximoNumeroDocumento('Faturas', 'FT');
-                const itens = r.material.map(l => ({ artigoId: l.artigoId, codigo: l.codigo, categoria: l.categoria, descricao: l.descricao, armazem: '', quantidade: l.quantidade, precoUnit: l.precoUnit, subtotal: l.subtotal }));
+                let itens = r.material.map(l => ({ artigoId: l.artigoId, codigo: l.codigo, categoria: l.categoria, descricao: l.descricao, armazem: '', quantidade: l.quantidade, precoUnit: l.precoUnit, subtotal: l.subtotal }));
                 if (r.valorHoras > 0 || r.totalHoras > 0) {
                     const pu = r.totalHoras > 0 ? arred2(r.valorHoras / r.totalHoras) : 0;
                     itens.push({ artigoId: null, codigo: 'MO', categoria: 'Mão de obra', descricao: 'Horas de serviço', armazem: '', quantidade: r.totalHoras, precoUnit: pu, subtotal: r.valorHoras });
                 }
-                const total = arred2(itens.reduce((t, i) => t + i.subtotal, 0));
-                const ref = await addDoc(collection(db, 'Faturas'), { numero, data: hojeISO(), clienteId: obra.clienteId, clienteNome: obra.clienteNome, itens, subtotal: total, desconto: 0, total, pagamento: '', vendedorId: vendedor.id, vendedorNome: vendedor.nome, status: 'Pendente', origemObraId: obra.id, obraDescricao: obra.descricao, semMovimentoStock: true, criadoEm: new Date().toISOString() });
+                let total = arred2(itens.reduce((t, i) => t + i.subtotal, 0)), subtotal = total, desconto = 0, extraIva = {};
+                if (usarOrc) { itens = (orc.itens || []).map(i => ({ ...i })); total = Number(orc.total) || 0; subtotal = Number(orc.subtotal) || total; desconto = Number(orc.desconto) || 0; if (orc.iva != null) extraIva = { iva: orc.iva }; }
+                // Os valores já recebidos do orçamento passam para a fatura como pagos (o dinheiro já está nas contas)
+                const pagamentos = orc ? (orc.pagamentosOrc || []).map(p => ({ valor: p.valor, data: p.data, modo: p.modo, nota: p.nota || '', recibo: p.recibo })) : [];
+                const ref = await addDoc(collection(db, 'Faturas'), { numero, data: hojeISO(), clienteId: obra.clienteId, clienteNome: obra.clienteNome, itens, subtotal, desconto, total, ...extraIva, ...(pagamentos.length ? { pagamentos, valorPago: recebido } : {}), ...(orc ? { origemOrcamentoId: orc.id } : {}), pagamento: '', vendedorId: vendedor.id, vendedorNome: vendedor.nome, status: recebido > 0 && recebido >= total - 0.005 ? 'Pago' : 'Pendente', origemObraId: obra.id, obraDescricao: obra.descricao, semMovimentoStock: true, criadoEm: new Date().toISOString() });
                 await updateDoc(doc(db, 'Fichas de Serviço', id), { status: 'Concluído', faturaId: ref.id, faturaNumero: numero, concluidoEm: new Date().toISOString() });
+                if (orc) { await libertarSaldoCativo(orc.id); await emitirRecibosDoOrcamento({ id: ref.id, numero, clienteId: obra.clienteId, clienteNome: obra.clienteNome }, pagamentos, total); }
+                if (recebido > total + 0.005) alert(`Atenção: o cliente pagou ${formatMoeda(recebido - total)} a mais do que o valor faturado.`);
                 mostrarAlertaCustomizado(`Obra concluída. Fatura ${numero} gerada no valor de ${formatMoeda(total)}.`, 'Sucesso');
                 setTimeout(() => { if ((dadosCadastrados['Faturas'] || []).some(f => f.id === ref.id)) imprimirDocumento('Faturas', ref.id); }, 900);
             } catch (e) { mostrarAlertaCustomizado('Erro ao concluir a obra.', 'Erro'); }
@@ -2704,7 +2748,9 @@
                 });
                 const linhasG = Object.values(grupos).sort((a, b) => b.k.localeCompare(a.k) || a.func.localeCompare(b.func));
                 const totN = filtrada.reduce((t, h) => t + hsNormais(h), 0), totE = filtrada.reduce((t, h) => t + hsExtra(h), 0);
-                let html = `<div class="abas"><button type="button" class="${hsAba === 'controlo' ? 'on' : ''}" onclick="hsMudarAba('controlo')">Controlo de horas</button><button type="button" class="${hsAba === 'registos' ? 'on' : ''}" onclick="hsMudarAba('registos')">Registos de horas</button></div>` + controlos;
+                const porVerificar = lista.filter(hsPorVerificar).length;
+                const avisoHoras = porVerificar ? `<div style="margin:12px 16px 0; padding:10px 14px; border:1px solid var(--primary); background:#fff7e8; border-radius:8px; font-size:.88rem;"><strong>⚠ Verificar horas:</strong> ${porVerificar} registo(s) vindos de faturas foram lançados como horas normais. Confirme se são normais ou extra em <a href="#" onclick="event.preventDefault(); hsMudarAba('registos')">Registos de horas</a>.</div>` : '';
+                let html = avisoHoras + `<div class="abas"><button type="button" class="${hsAba === 'controlo' ? 'on' : ''}" onclick="hsMudarAba('controlo')">Controlo de horas</button><button type="button" class="${hsAba === 'registos' ? 'on' : ''}" onclick="hsMudarAba('registos')">Registos de horas</button></div>` + controlos;
                 const htmlBase = html;
                 html += `<div style="padding:14px 16px 4px; font-weight:700;">Controlo de horas ${f.func ? '— ' + escapeHTML((funcs.find(x => x.k === f.func) || {}).rot || '') : '(todos os funcionários)'}</div>
                     <table class="elegant-table"><thead><tr><th>Período</th>${f.func ? '' : '<th>Funcionário</th>'}<th>Registo</th><th>Horas normais</th><th>Horas extra</th><th>Total de horas</th></tr></thead><tbody>`;
@@ -2718,13 +2764,13 @@
                 html += `<div style="padding:18px 16px 4px; font-weight:700;">Registos de horas</div><table class="elegant-table"><thead><tr><th>Data</th><th>Registo</th><th>Funcionário</th><th>Obra</th><th>Descrição</th><th>Horas normais</th><th>Horas extra</th><th>Total</th><th>Preço/h</th><th>Valor</th><th style="width:100px;">Ações</th></tr></thead><tbody>`;
                 [...filtrada].sort((a, b) => (b.data || '').localeCompare(a.data || '')).forEach(h => {
                     const tot = hsNormais(h) + hsExtra(h);
-                    html += `<tr><td>${formatDataPt(h.data)}</td><td><strong>${escapeHTML(h.registo || '-')}</strong></td><td>${escapeHTML(hsFuncLabel(h))}</td><td>${escapeHTML(h.obraNome || (h.origemFaturaNumero ? 'Fatura ' + h.origemFaturaNumero : '-'))}</td><td>${escapeHTML(h.descricao || '-')}</td><td>${hsNum(hsNormais(h))}</td><td>${hsNum(hsExtra(h))}</td><td style="font-weight:700;">${hsNum(tot)}</td><td>${formatMoeda(h.precoHora)}</td><td>${formatMoeda(tot * (Number(h.precoHora) || 0))}</td><td><div class="action-buttons">${botaoEditarNovo('Horas de Serviço', h.id)}${botaoExcluirNovo('Horas de Serviço', h.id)}</div></td></tr>`;
+                    html += `<tr><td>${formatDataPt(h.data)}</td><td><strong>${escapeHTML(h.registo || '-')}</strong></td><td>${escapeHTML(hsFuncLabel(h))}</td><td>${escapeHTML(h.obraNome || (h.origemFaturaNumero ? 'Fatura ' + h.origemFaturaNumero : '-'))}</td><td>${escapeHTML(h.descricao || '-')}</td><td>${hsNum(hsNormais(h))}${hsPorVerificar(h) ? '<div><span class="badge badge-warning">⚠ Verificar: normais ou extra?</span></div>' : ''}</td><td>${hsNum(hsExtra(h))}</td><td style="font-weight:700;">${hsNum(tot)}</td><td>${formatMoeda(h.precoHora)}</td><td>${formatMoeda(tot * (Number(h.precoHora) || 0))}</td><td><div class="action-buttons">${botaoEditarNovo('Horas de Serviço', h.id)}${hsFaturada(h) ? `<span class="badge badge-info" title="Horas já faturadas em ${escapeHTML(hsFaturada(h))}: a quantidade não pode ser alterada">Faturada</span>` : botaoExcluirNovo('Horas de Serviço', h.id)}</div></td></tr>`;
                 });
                 display.innerHTML = html + `</tbody></table>`;
             },
             cadastro: function() { abrirFormHoras(null); }
         };
-        EDITAR_ESPECIAL['Horas de Serviço'] = function(item) { abrirFormHoras(item); };
+        EDITAR_ESPECIAL['Horas de Serviço'] = function(item) { if (hsFaturada(item)) abrirFormHorasFaturadas(item); else abrirFormHoras(item); };
         function hsUltimoRegisto(artigoId) {
             return (dadosCadastrados['Horas de Serviço'] || []).filter(h => h.artigoId === artigoId && h.registo)
                 .sort((a, b) => (b.atualizadoEm || b.criadoEm || '').localeCompare(a.atualizadoEm || a.criadoEm || ''))[0]?.registo || '';
@@ -2743,12 +2789,12 @@
             if (p > 0) campo.value = p.toFixed(2);
         }
         function abrirFormHoras(item) {
-            const obras = (dadosCadastrados['Fichas de Serviço'] || []).filter(o => o.status !== 'Concluído' || (item && item.obraId === o.id));
+            const obras = (dadosCadastrados['Fichas de Serviço'] || []).filter(o => (o.status !== 'Concluído' && !faturaDaObra(o)) || (item && item.obraId === o.id));
             const servicos = artigosServicoPrestado();
             const optsFunc = opcoesSelectNovo(servicos.map(a => ({ value: a.id, label: `${a.codigo}${a.descricao ? ' - ' + a.descricao : ''}${hsUltimoRegisto(a.id) ? ' — Registo: ' + hsUltimoRegisto(a.id) : ''}` })), item ? (item.artigoId || '') : '', 'Selecione o funcionário (artigo)...');
             const avisoFunc = servicos.length === 0 ? `<p style="font-size:.78rem; color:var(--danger); margin-top:4px;">Ainda não existem artigos na categoria <strong>Serviço Prestado</strong>. Crie essa categoria e um artigo por funcionário (Tabelas › Artigos).</p>` : '';
             document.getElementById('dynamic-fields').innerHTML = `
-                <div class="form-group"><label for="hs-obra">Obra (Folha de Obra)</label><select id="hs-obra" class="form-control" required onchange="hsSugerirPreco()">${opcoesSelectNovo(obras.map(o => ({ value: o.id, label: `${o.clienteNome} - ${o.descricao}` })), item ? item.obraId : '', 'Selecione a obra...')}</select></div>
+                <div class="form-group"><label for="hs-obra">Obra (Folha de Obra)</label><select id="hs-obra" class="form-control" required onchange="hsSugerirPreco()">${opcoesSelectNovo(obras.map(o => ({ value: o.id, label: nomeObra(o) })), item ? item.obraId : '', 'Selecione a obra...')}</select></div>
                 <div class="form-group"><label for="hs-artigo">Funcionário (artigo de Serviço Prestado)</label><select id="hs-artigo" class="form-control" required onchange="hsSugerirPreco(); hsSugerirRegisto()">${optsFunc}</select>${avisoFunc}</div>
                 <div class="form-group form-full"><label for="hs-registo">Registo</label><input type="text" id="hs-registo" class="form-control" maxlength="200" placeholder="Indique o registo" value="${item ? escapeHTML(item.registo || '') : ''}"></div>
                 <div style="display:flex; gap:12px; flex-wrap:wrap;">
@@ -2771,7 +2817,7 @@
                 if (!artigo) { mostrarAlertaCustomizado('Selecione o funcionário (artigo da categoria Serviço Prestado).', 'Atenção'); return; }
                 if (!document.getElementById('hs-registo').value.trim()) { mostrarAlertaCustomizado('Indique o registo.', 'Atenção'); return; }
                 const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
-                const dados = { obraId, obraNome: `${obra.clienteNome} - ${obra.descricao}`, clienteId: obra.clienteId, artigoId: artigo.id, artigoCodigo: artigo.codigo || '', artigoDescricao: artigo.descricao || '', data: document.getElementById('hs-data').value || hojeISO(), horasNormais: normais, horasExtra: extra, horas, precoHora: parseFloat(document.getElementById('hs-preco').value) || 0, descricao: document.getElementById('hs-desc').value.trim(), registo: document.getElementById('hs-registo').value.trim(), atualizadoEm: new Date().toISOString() };
+                const dados = { obraId, obraNome: nomeObra(obra), clienteId: obra.clienteId, artigoId: artigo.id, artigoCodigo: artigo.codigo || '', artigoDescricao: artigo.descricao || '', data: document.getElementById('hs-data').value || hojeISO(), horasNormais: normais, horasExtra: extra, horas, precoHora: parseFloat(document.getElementById('hs-preco').value) || 0, descricao: document.getElementById('hs-desc').value.trim(), registo: document.getElementById('hs-registo').value.trim(), atualizadoEm: new Date().toISOString() };
                 try {
                     if (item) await updateDoc(doc(db, 'Horas de Serviço', item.id), dados); else { dados.criadoEm = new Date().toISOString(); await addDoc(collection(db, 'Horas de Serviço'), dados); }
                     mostrarAlertaCustomizado('Horas registadas na folha de obra!', 'Sucesso'); fecharModal();
@@ -2806,7 +2852,7 @@
                 };
                 try {
                     if (item) { await updateDoc(doc(db, 'Fichas de Serviço', item.id), dados); mostrarAlertaCustomizado('Folha de Obra atualizada!', 'Sucesso'); }
-                    else { dados.criadoEm = new Date().toISOString(); await addDoc(collection(db, 'Fichas de Serviço'), dados); mostrarAlertaCustomizado('Folha de Obra criada!', 'Sucesso'); }
+                    else { dados.criadoEm = new Date().toISOString(); await numerarObrasSemNumero(); dados.numero = proximoNumeroObra(); await addDoc(collection(db, 'Fichas de Serviço'), dados); mostrarAlertaCustomizado('Folha de Obra criada!', 'Sucesso'); }
                     fecharModal();
                 } catch (e) { mostrarAlertaCustomizado('Erro ao salvar.', 'Erro'); btnSalvar.disabled = false; }
             };
@@ -2814,27 +2860,26 @@
 
         /* ---- Documentos > Transporte > Guia de Remessa (ligada à Ficha de Serviço) ---- */
         registrarDocumentoComItens('Guia de Remessa', {
+            armazemPadrao: true, clientePrimeiro: true, separarCodigo: true,
             collection: 'GuiaRemessa', singular: 'Guia de Remessa', prefixo: 'GR',
             exigeCliente: true, entidadeCollection: 'Fichas de Serviço', entidadeLabel: 'Obra (Folha de Obra)',
-            entidadeNomeFn: (obra) => `${obra.clienteNome} - ${obra.descricao}`,
+            entidadeNomeFn: (obra) => nomeObra(obra),
             movimentoStock: 'saida', statusInicial: 'Emitida', precoSelecionavel: 'venda'
         });
 
         /* ---- Documentos > Venda > Faturas pro forma ---- */
         registrarDocumentoComItens('Faturas pro forma', {
+            armazemPadrao: true, clientePrimeiro: true, separarCodigo: true,
             collection: 'Faturas pro forma', singular: 'Fatura pro forma', prefixo: 'PF',
             exigeCliente: true, exigeVendedor: true, movimentoStock: 'nenhum', statusInicial: 'Em Aberto', converterFn: 'converterProFormaEmFatura', orcamentoFn: 'gerarOrcamentoProForma', precoSelecionavel: 'venda'
         });
         registrarDocumentoComItens('Orçamentos', {
             collection: 'Orçamentos', singular: 'Orçamento', prefixo: 'ORC', exigeCliente: true,
             movimentoStock: 'nenhum', statusInicial: 'Em Aberto', precoSelecionavel: 'venda',
-            impressaoFn: 'imprimirOrcamento', converterFn: 'converterOrcamentoEmFatura', recusarFn: 'recusarOrcamento'
+            armazemPadrao: true, clientePrimeiro: true, separarCodigo: true, ivaLinha: true, kits: true, campoObra: true,
+            impressaoFn: 'imprimirOrcamento', validarFn: 'validarOrcamento', recusarFn: 'recusarOrcamento'
         });
         window.imprimirOrcamento = function(id) { window._orcamentoColecaoAtual = 'Orçamentos'; gerarOrcamentoProForma(id); };
-        window.converterOrcamentoEmFatura = async function(id) {
-            const o = (dadosCadastrados['Orçamentos'] || []).find(x => x.id === id); if (!o) return;
-            try { const numero = await proximoNumeroDocumento('Faturas','FT'); await addDoc(collection(db,'Faturas'), { numero, data:hojeISO(), clienteId:o.clienteId, clienteNome:o.clienteNome, itens:o.itens||[], subtotal:o.subtotal||o.total, desconto:Number(o.desconto)||0, total:o.total, vendedorId:o.vendedorId||null, vendedorNome:o.vendedorNome||'', status:'Pendente', origemOrcamentoId:o.id, criadoEm:new Date().toISOString() }); await sincronizarHorasFatura('Faturas', { numero, data:hojeISO(), clienteId:o.clienteId, itens:o.itens||[] }); await aplicarMovimentoStock(o.itens||[],'saida'); await updateDoc(doc(db,'Orçamentos',id),{status:'Convertido',convertidoEm:new Date().toISOString()}); mostrarAlertaCustomizado('Orçamento convertido em fatura e stock atualizado!','Sucesso'); } catch(e) { mostrarAlertaCustomizado('Erro ao converter o orçamento em fatura.','Erro'); }
-        };
         window.recusarOrcamento = async function(id) { if (!confirm('Marcar este orçamento como recusado?')) return; try { await updateDoc(doc(db,'Orçamentos',id),{status:'Recusado',recusadoEm:new Date().toISOString()}); mostrarAlertaCustomizado('Orçamento marcado como recusado.','Sucesso'); } catch(e) { mostrarAlertaCustomizado('Erro ao atualizar o orçamento.','Erro'); } };
 
         window.converterProFormaEmFatura = async function(proFormaId) {
@@ -2915,9 +2960,10 @@ tbody tr:nth-child(even){background:#fafafa}
   <div class="titulo"><h2>Orçamento</h2><p>Nº <strong>${escapeHTML(numeroOrc)}</strong></p><p>Data: <strong>${formatDataPt(dataEmissao)}</strong></p><p>Válido até: <strong>${formatDataPt(validade.toISOString())}</strong></p></div>
  </div>
  <div class="meta">
-  <div class="box"><h3>Cliente</h3><p><strong>${escapeHTML(pf.clienteNome || cli.nome || '-')}</strong></p><p>${escapeHTML(cli.morada || '')}${cli.codigoPostal ? ', ' + escapeHTML(cli.codigoPostal) : ''}</p><p>${cli.nif ? 'NIF ' + escapeHTML(cli.nif) : ''}${cli.telefone ? ' · ' + escapeHTML(cli.telefone) : ''}</p></div>
+  ${pf.obraTexto ? `<div class="box"><h3>Obra</h3><p><strong>${escapeHTML(pf.obraTexto)}</strong></p></div>` : ''}<div class="box"><h3>Cliente</h3><p><strong>${escapeHTML(pf.clienteNome || cli.nome || '-')}</strong></p><p>${escapeHTML(cli.morada || '')}${cli.codigoPostal ? ', ' + escapeHTML(cli.codigoPostal) : ''}</p><p>${cli.nif ? 'NIF ' + escapeHTML(cli.nif) : ''}${cli.telefone ? ' · ' + escapeHTML(cli.telefone) : ''}</p></div>
  </div>
  <table><thead><tr><th class="n">#</th><th>Descrição</th><th class="r qtd">Qtd.</th><th class="r unit">Preço Unit.</th><th class="r valor">Subtotal</th></tr></thead><tbody>${linhas}</tbody></table>
+ ${Number(pf.iva) > 0 ? `<div style="text-align:right;margin-top:18px;font-size:.9rem;line-height:1.8">Subtotal: ${formatMoeda(pf.subtotal)}${Number(pf.desconto) > 0 ? `<br>Desconto (${Number(pf.desconto).toLocaleString('pt-PT')}%): - ${formatMoeda(pf.subtotal * pf.desconto / 100)}` : ''}<br>IVA: ${formatMoeda(pf.iva)}</div>` : ''}
  <div class="total"><div><small>Total do Orçamento</small><strong>${formatMoeda(pf.total)}</strong></div></div>
  <div class="notas"><strong>Condições:</strong> Este orçamento é válido por 30 dias a partir da data de emissão. Os valores apresentados são meramente informativos e não constituem fatura.</div>
  <div class="rodape">Obrigado pela sua preferência.</div>
@@ -3312,7 +3358,7 @@ tbody tr:nth-child(even){background:#fafafa}
             });
             const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('devolucao-desconto')?.value) || 0));
             const box = document.getElementById('devolucao-totais');
-            if (box) box.innerHTML = `<div><span>Subtotal</span><strong>${formatMoeda(sub)}</strong></div><div><span>Desconto (${pct.toLocaleString('pt-PT')}%)</span><span>- ${formatMoeda(sub * pct / 100)}</span></div><div style="font-size:1.05rem; border-top:1px solid var(--border);"><span>Total</span><strong>${formatMoeda(sub * (1 - pct / 100))}</strong></div>`;
+            if (box) box.innerHTML = `<div><span>Subtotal</span><strong>${formatMoeda(sub)}</strong></div><div><span>Desconto (${pct.toLocaleString('pt-PT')}%)</span><span>- ${formatMoeda(sub * pct / 100)}</span></div>${ivaDevolucao(pct) > 0 ? `<div><span>IVA</span><span>+ ${formatMoeda(ivaDevolucao(pct))}</span></div>` : ''}<div style="font-size:1.05rem; border-top:1px solid var(--border);"><span>Total</span><strong>${formatMoeda(sub * (1 - pct / 100) + ivaDevolucao(pct))}</strong></div>`;
         }
         // Vendas: ao pesquisar, a caixa de seleção dá lugar a uma tabela de resultados
         window.pesquisarOrigemVisual = function(chave, termo) {
@@ -3334,9 +3380,9 @@ tbody tr:nth-child(even){background:#fafafa}
         // Quanto de cada nota de crédito ainda está por descontar (as mais antigas são descontadas primeiro)
         function saldoNotasCredito(cfg) {
             const aba = cfg.creditoCollection, saldo = {}, usado = {};
-            [...(dadosCadastrados[cfg.collection] || [])].filter(n => n.status !== 'Anulada').sort((a, b) => (a.criadoEm || '').localeCompare(b.criadoEm || '')).forEach(n => {
+            [...(dadosCadastrados[cfg.collection] || [])].filter(n => n.status !== 'Anulada' && !notaDeObra(n)).sort((a, b) => (a.criadoEm || '').localeCompare(b.criadoEm || '')).forEach(n => {
                 if (usado[n.entidadeId] === undefined) {
-                    const total = (dadosCadastrados[cfg.collection] || []).filter(x => x.entidadeId === n.entidadeId && x.status !== 'Anulada').reduce((t, x) => t + (Number(x.valor) || 0), 0);
+                    const total = (dadosCadastrados[cfg.collection] || []).filter(x => x.entidadeId === n.entidadeId && x.status !== 'Anulada' && !notaDeObra(x)).reduce((t, x) => t + (Number(x.valor) || 0), 0);
                     usado[n.entidadeId] = total - creditoDaEntidade(aba, n.entidadeId);
                 }
                 const v = Number(n.valor) || 0, u = Math.min(v, Math.max(0, usado[n.entidadeId]));
@@ -3345,6 +3391,7 @@ tbody tr:nth-child(even){background:#fafafa}
             return saldo;
         }
         function estadoNotaHtml(item, saldo) {
+            if (item.status !== 'Anulada' && notaDeObra(item)) return '<span class="badge badge-info">Registo</span><div style="font-size:.75rem;color:var(--text-muted);">Acertada na folha de obra</div>';
             if (item.status === 'Anulada' || saldo === undefined) return badgeStatus(item.status || 'Emitida');
             if (saldo <= 0.004) return '<span class="badge badge-success">Descontada</span>';
             return `<span class="badge badge-warning">Por descontar</span><div style="font-size:.75rem;color:var(--text-muted);">${formatMoeda(saldo)}</div>`;
@@ -3393,12 +3440,12 @@ tbody tr:nth-child(even){background:#fafafa}
                     if (fN.o && !origens.includes(fN.o)) fN.o = '';
                     const listaF = fN.o ? listaT.filter(d => d.origemNumero === fN.o) : listaT;
                     const barraN = `<div style="padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; border-bottom:1px solid var(--border);"><input type="search" id="pesq-docs" class="form-control" placeholder="Pesquisar por número ou nome..." value="${escapeHTML(fN.t || '')}" oninput="filtrarOrigemUI('${chave}', this.value, null)" style="max-width:320px;"><select class="form-control" style="max-width:220px;" onchange="filtrarOrigemUI('${chave}', null, this.value)"><option value="">Documento origem</option>${origens.map(o => `<option value="${escapeHTML(o)}" ${fN.o === o ? 'selected' : ''}>${escapeHTML(o)}</option>`).join('')}</select></div>`;
-                    let html = barraN + `<table class="elegant-table"><thead><tr><th>Número</th><th>${cfg.entidadeLabel}</th><th>Documento Origem</th><th>Valor</th><th>Data</th><th>Estado</th><th style="width:120px;">Ações</th></tr></thead><tbody>`;
+                    let html = barraN + `<table class="elegant-table"><thead><tr><th>Número</th><th>${cfg.entidadeLabel}</th><th>Documento Origem</th><th>Valor</th>${cfg.pedeMetodo ? '<th>Método</th>' : ''}<th>Data</th><th>Estado</th><th style="width:120px;">Ações</th></tr></thead><tbody>`;
                     const saldos = cfg.creditoCollection ? saldoNotasCredito(cfg) : {};
                     [...listaF].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
-                        html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)"><td>${escapeHTML(item.numero)}</td><td>${escapeHTML(item.entidadeNome || '-')}</td><td>${escapeHTML(item.origemNumero)}</td><td>${formatMoeda(item.valor)}</td><td>${formatDataPt(item.data)}</td><td>${estadoNotaHtml(item, saldos[item.id])}</td>
+                        html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)"><td>${escapeHTML(item.numero)}</td><td>${escapeHTML(item.entidadeNome || '-')}</td><td>${escapeHTML(item.origemNumero)}</td><td>${formatMoeda(item.valor)}</td>${cfg.pedeMetodo ? `<td>${escapeHTML(item.pagamento || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td><td>${estadoNotaHtml(item, saldos[item.id])}</td>
                             <td><div class="action-buttons">${cfg.collection === 'NotasCreditoFornecedor' && item.status !== 'Anulada' && saldos[item.id] > 0.004 ? `<button type="button" class="btn-salvar" style="padding:5px 10px; font-size:.78rem; white-space:nowrap;" onclick="event.stopPropagation(); darBaixaNotaFornecedor('${item.id}')">Dar baixa</button>` : ''}${botoesDoc(chave, item)}${botaoExcluirNovo(cfg.collection, item.id)}</div></td></tr>
-                            <tr id="det-${item.id}" class="details-row"><td colspan="7" style="padding:10px 20px;">${detalheItensHtml(item)}</td></tr>`;
+                            <tr id="det-${item.id}" class="details-row"><td colspan="${cfg.pedeMetodo ? 8 : 7}" style="padding:10px 20px;">${detalheItensHtml(item)}</td></tr>`;
                     });
                     html += `</tbody></table>`;
                     display.innerHTML = html;
@@ -3415,6 +3462,7 @@ tbody tr:nth-child(even){background:#fafafa}
                         <div id="devolucao-resultados" class="lista-res form-full" style="display:none;"></div>
                         <div class="form-group form-full" id="devolucao-doc-campo"><label>Documento de Origem</label><select id="devolucao-doc-origem" class="form-control" onchange="selecionarDocumentoDevolucao(this.value,'${chave}')" required>${opcoesSelectNovo(opcoes, '', 'Selecione o documento de origem...')}</select></div>
                         <div id="devolucao-itens-area"></div>
+                        ${cfg.pedeMetodo ? `<div class="form-group form-full"><label>Método de pagamento da devolução *</label><select id="devolucao-metodo" class="form-control">${metodosPagamentoLista().length ? '<option value="">Selecione o método...</option>' : ''}${opcoesMetodoPagamento('', false)}</select></div>` : ''}
                     `;
                     opcoesDevolucaoPesquisa[chave] = opcoes;
                     document.getElementById('modal-titulo').innerText = `Nova(o) ${cfg.singular}`;
@@ -3434,16 +3482,20 @@ tbody tr:nth-child(even){background:#fafafa}
                         const subtotalDev = itensDevolvidos.reduce((s, i) => s + i.subtotal, 0);
                         const campoDescDev = document.getElementById('devolucao-desconto');
                         const descontoDev = Math.min(100, Math.max(0, parseFloat(campoDescDev ? campoDescDev.value : 0) || 0));
-                        const valor = subtotalDev * (1 - descontoDev / 100);
+                        const ivaDev = Math.round(ivaDosItens(itensDevolvidos, descontoDev) * 100) / 100;
+                        const valor = subtotalDev * (1 - descontoDev / 100) + ivaDev;
+                        const metodoDev = document.getElementById('devolucao-metodo');
+                        if (metodoDev && !metodoDev.value) { mostrarAlertaCustomizado('Selecione o método de pagamento da devolução.', 'Atenção'); return; }
                         const btnSalvar = document.getElementById('btn-guardar-texto'); btnSalvar.disabled = true; btnSalvar.innerText = "A guardar...";
                         try {
                             const numero = await proximoNumeroDocumento(cfg.collection, cfg.prefixo);
                             await addDoc(collection(db, cfg.collection), {
                                 numero, entidadeId: devolucaoContextoTemp.entidadeId, entidadeNome: devolucaoContextoTemp.entidadeNome,
                                 origemColecao: devolucaoContextoTemp.colecaoOrigem, origemId: devolucaoContextoTemp.docId, origemNumero: devolucaoContextoTemp.origemNumero,
-                                itens: itensDevolvidos, subtotal: subtotalDev, desconto: descontoDev, valor, status: 'Emitida', obraId: devolucaoContextoTemp.colecaoOrigem === 'GuiaRemessa' ? devolucaoContextoTemp.entidadeId : null, data: hojeISO(), criadoEm: new Date().toISOString()
+                                itens: itensDevolvidos, subtotal: subtotalDev, desconto: descontoDev, valor, ...(ivaDev > 0 ? { iva: ivaDev } : {}), ...(metodoDev ? { pagamento: metodoDev.value } : {}), status: 'Emitida', obraId: devolucaoContextoTemp.colecaoOrigem === 'GuiaRemessa' ? devolucaoContextoTemp.entidadeId : null, data: hojeISO(), criadoEm: new Date().toISOString()
                             });
                             await aplicarMovimentoStock(itensDevolvidos, cfg.movimentoStock);
+                            if (metodoDev) await registarMovimentoPagamento(metodoDev.value, valor, hojeISO(), 'Saída', `Devolução de pagamento ${numero}`);
                             // (crédito calculado a partir das notas; ver creditoDaEntidade)
                             mostrarAlertaCustomizado(`${cfg.singular} registada com sucesso. ${cfg.mensagemCredito.replace('{valor}', formatMoeda(valor))}`, 'Sucesso');
                             fecharModal();
@@ -3462,6 +3514,7 @@ tbody tr:nth-child(even){background:#fafafa}
             mensagemCredito: 'Stock reposto e crédito de {valor} adicionado ao cliente.'
         });
         registrarNotaDevolucao('Devoluções Pagamento', {
+            pedeMetodo: true,
             collection: 'Devoluções Pagamento', singular: 'Devolução de Pagamento', prefixo: 'DP',
             origemColecoes: ['Faturas', 'FaturasSimplificadas', 'FaturasRecibo'], devolucaoColecoes: ['NotasCreditoVenda', 'Devoluções Pagamento'],
             campoEntidadeId: 'clienteId', campoEntidadeNome: 'clienteNome', entidadeLabel: 'Cliente',
@@ -3480,6 +3533,7 @@ tbody tr:nth-child(even){background:#fafafa}
             movimentoStock: 'nenhum', statusInicial: 'Enviada', precoSelecionavel: 'custo', material: true, materialImagem: true
         });
         registrarDocumentoComItens('Fornecedores::Faturas', {
+            armazemPadrao: true, separarCodigo: true, ivaLinha: true,
             collection: 'FaturasFornecedor', singular: 'Fatura de Fornecedor', prefixo: 'FTF',
             exigeCliente: true, entidadeCollection: 'Fornecedores', entidadeLabel: 'Fornecedor',
             campoEntidadeId: 'fornecedorId', campoEntidadeNome: 'fornecedorNome',
@@ -4825,7 +4879,7 @@ tbody tr:nth-child(even){background:#fafafa}
             (itens || []).forEach(it => {
                 const a = (dadosCadastrados['Artigos'] || []).find(x => x.id === it.artigoId); if (!a) return;
                 const iva = a.precos && a.precos[0] && a.precos[0].iva != null ? finNum(a.precos[0].iva) : 0;
-                venda += finNum(it.subtotal) * (1 - desc / 100) / (1 + iva / 100);
+                venda += finNum(it.subtotal) * (1 - desc / 100) / (it.ivaPct != null ? 1 : 1 + iva / 100);
                 custo += finNum(it.quantidade) * custoUnitArtigo(a);
             });
             return { venda, custo };
@@ -5029,7 +5083,7 @@ tbody tr:nth-child(even){background:#fafafa}
                 const saldo = val(res);
 
                 const toolbar = `<div class="fin-bar"><div class="g">${finSelAno(anos)}${finSeg([{ v: '', rot: 'Ano todo' }, ...FIN_MESES.map((m, i) => ({ v: String(i), rot: m }))], finMes, 'finMudarMes')}</div></div>`;
-                const kpis = `<div class="fin-kpis">${finKpi('Receitas', formatMoeda(val(rec)), rotPeriodo)}${finKpi('Despesas', formatMoeda(val(des)), rotPeriodo)}${finKpi('Saldo', formatMoeda(saldo), 'Receitas − despesas', 'dest', saldo < -0.004 ? '#fca5a5' : '#86efac')}${finKpi('Mapa de IVA', formatMoeda(finIvaAno(finAno, mi)), 'IVA líquido do período')}</div>`;
+                const kpis = `<div class="fin-kpis">${finKpi('Receitas', formatMoeda(val(rec)), rotPeriodo)}${finKpi('Despesas', formatMoeda(val(des)), rotPeriodo)}${finKpi('Saldo', formatMoeda(saldo), 'Receitas − despesas', 'dest', saldo < -0.004 ? '#fca5a5' : '#86efac')}${finKpi('Mapa de IVA', formatMoeda(finIvaAno(finAno, mi)), 'IVA líquido do período')}${finKpi('Saldo cativo', formatMoeda(totalCativo()), 'Recebido de obras por concluir')}</div>`;
 
                 const itensRec = linhas.filter(l => l.tipo === 'Receita').map(l => ({ nome: l.nome, v: val(l.meses) })).filter(x => x.v > 0.004).sort((a, b) => b.v - a.v);
                 const itensDes = linhas.filter(l => l.tipo === 'Despesa').map(l => ({ nome: l.nome, v: val(l.meses) })).filter(x => x.v > 0.004).sort((a, b) => b.v - a.v);
@@ -5737,7 +5791,8 @@ tbody tr:nth-child(even){background:#fafafa}
                     html += `<div class="form-group"><label for="tabela-preco-cliente">Tabela de Preço</label><select id="tabela-preco-cliente" class="form-control" required>${opcoesTabelaPreco}</select></div>`;
                 }
             } else if (abaAtual === 'Categorias') {
-                html = `<div class="form-group"><label for="material">Material</label><input type="text" id="material" class="form-control" placeholder="Introduza o material (ex: Cobre)" value="${item ? item.material : ''}" required></div>`;
+                html = `<div class="form-group"><label for="material">Material</label><input type="text" id="material" class="form-control" placeholder="Introduza o material (ex: Cobre)" value="${item ? item.material : ''}" required></div>
+                    <div class="form-group form-full"><label for="subcategorias">Subcategorias (uma por linha, opcional)</label><textarea id="subcategorias" class="form-control" rows="6" placeholder="Ex:\nQuadros elétricos\nIluminação">${item ? escapeHTML((item.subcategorias || []).join('\n')) : ''}</textarea></div>`;
             } else if (abaAtual === 'Artigos') {
                 let opcoesCategoria = `<option value="">Selecione um material...</option>`;
                 dadosCadastrados['Categorias'].forEach(cat => {
@@ -5777,7 +5832,8 @@ tbody tr:nth-child(even){background:#fafafa}
                     <div class="conj-topo">
                         <div class="form-group"><label for="codigo-conjunto-input">Código</label><input type="text" id="codigo-conjunto-input" class="form-control" placeholder="Ex: KIT-001" value="${escapeHTML(window._codConjEdit || '')}"></div>
                         <div class="form-group"><label for="nome-conjunto-input">Descrição</label><input type="text" id="nome-conjunto-input" class="form-control" placeholder="Ex: Kit Cobre Básico" value="${escapeHTML(nomeConjuntoSendoEditado || '')}"></div>
-                        <div class="form-group"><label for="categoria-conjunto-input">Categoria</label><select id="categoria-conjunto-input" class="form-control"><option value="">Selecione...</option>${cats}</select></div>
+                        <div class="form-group"><label for="categoria-conjunto-input">Categoria</label><select id="categoria-conjunto-input" class="form-control" onchange="preencherSubcategoriasConjunto('')"><option value="">Selecione...</option>${cats}</select></div>
+                        <div class="form-group"><label for="subcategoria-conjunto-input">Subcategoria</label><div style="display:flex; gap:6px;"><select id="subcategoria-conjunto-input" class="form-control" style="flex:1; min-width:0;"></select><button type="button" class="btn-cancelar" style="padding:4px 10px;" title="Criar nova subcategoria nesta categoria" onclick="novaSubcategoriaConjunto()">+</button></div></div>
                     </div>
                     <div class="conj-corpo">
                         <div><input type="search" id="busca-artigo-bundle" class="form-control" autocomplete="off" placeholder="Pesquisar código, descrição ou categoria..." oninput="filtrarListaBundle(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); const p=document.querySelector('#lista-artigos-bundle .conj-item'); if(p) p.click();}" style="margin-bottom:8px;"><div class="conj-rolo" id="lista-artigos-bundle"></div></div>
@@ -5788,7 +5844,7 @@ tbody tr:nth-child(even){background:#fafafa}
 
             if (abaAtual === 'Artigos' && item) { for(let i=1; i<=5; i++) calcularPrecoFinal(i); }
             if (abaAtual === 'Artigos' && item && item.semStock) alternarSemStock(true);
-            if (abaAtual === 'Artigos Fabricados') { filtrarListaBundle(''); renderListaBundle(); }
+            if (abaAtual === 'Artigos Fabricados') { filtrarListaBundle(''); renderListaBundle(); preencherSubcategoriasConjunto(item ? item.subcategoria || '' : ''); }
         }
 
         window.acionarCadastro = function() {
@@ -5886,7 +5942,7 @@ tbody tr:nth-child(even){background:#fafafa}
                 // NOVO
                 if (abaAtual === 'Clientes') { dadosSubmetidos.tabelaPreco = Number(document.getElementById('tabela-preco-cliente').value); }
             } else if (abaAtual === 'Categorias') {
-                dadosSubmetidos = { material: document.getElementById('material').value };
+                dadosSubmetidos = { material: document.getElementById('material').value, subcategorias: [...new Set(document.getElementById('subcategorias').value.split('\n').map(x => x.trim()).filter(Boolean))] };
             } else if (abaAtual === 'Artigos') {
                 dadosSubmetidos = { codigo: document.getElementById('codigo').value, descricao: document.getElementById('descricao-artigo').value.trim(), categoria: document.getElementById('categoria-select').value, precos: [] };
                 const sm = document.getElementById('stock-minimo').value;
@@ -6275,7 +6331,7 @@ tbody tr:nth-child(even){background:#fafafa}
         function finIvaAno(ano, mes) {
             let total = 0;
             const docs = [...(dadosCadastrados['Faturas']||[]), ...(dadosCadastrados['FaturasSimplificadas']||[]), ...(dadosCadastrados['FaturasRecibo']||[]), ...(dadosCadastrados['FaturasFornecedor']||[]), ...(dadosCadastrados['FaturasSimplificadasFornecedor']||[])];
-            docs.filter(d => d.status !== 'Anulada' && finAnoDe(d.data) === ano && (mes === '' || mes == null || finMesDe(d.data) === Number(mes))).forEach(d => (d.itens||[]).forEach(i => { const a=(dadosCadastrados['Artigos']||[]).find(x=>x.id===i.artigoId); const iva=Number(a?.precos?.[0]?.iva||0); total += Number(i.subtotal||0) * iva / (100+iva); }));
+            docs.filter(d => d.status !== 'Anulada' && finAnoDe(d.data) === ano && (mes === '' || mes == null || finMesDe(d.data) === Number(mes))).forEach(d => (d.itens||[]).forEach(i => { const a=(dadosCadastrados['Artigos']||[]).find(x=>x.id===i.artigoId); const iva=Number(a?.precos?.[0]?.iva||0); total += i.ivaPct != null ? ivaDosItens([i], d.desconto) : Number(i.subtotal||0) * iva / (100+iva); }));
             (dadosCadastrados['NotasCreditoVenda']||[]).filter(n=>n.status!=='Anulada'&&finAnoDe(n.data)===ano&&(mes===''||mes==null||finMesDe(n.data)===Number(mes))).forEach(n=>{ total -= Number(n.valor||0)*0.23/1.23; });
             (dadosCadastrados['NotasCreditoFornecedor']||[]).filter(n=>n.status!=='Anulada'&&finAnoDe(n.data)===ano&&(mes===''||mes==null||finMesDe(n.data)===Number(mes))).forEach(n=>{ total -= Number(n.valor||0)*0.23/1.23; });
             (dadosCadastrados['FinIva']||[]).filter(x=>finAnoDe(x.data)===ano&&(mes===''||mes==null||finMesDe(x.data)===Number(mes))).forEach(x=>{ total += Number(x.valor||0); });
@@ -6290,7 +6346,7 @@ tbody tr:nth-child(even){background:#fafafa}
         function finMovConta(id) { const b=(dadosCadastrados['Dados Bancários']||[]).find(x=>x.id===id); const inicial=Number(b?.saldoInicial||0); return inicial+(dadosCadastrados['FinMovimentos']||[]).filter(x=>x.contaId===id).reduce((t,x)=>t+(x.tipo==='Saída'?-1:1)*Number(x.valor||0),0); }
         TELAS_ESPECIAIS['Métodos de Pagamento'] = { dependeDe:['Métodos de pagamento','Dados Bancários','FinMovimentos'], render:function(display){
             finSemCadastrar(); const ms=dadosCadastrados['Métodos de pagamento']||[], bs=dadosCadastrados['Dados Bancários']||[]; const rows=[...bs.map(x=>({id:x.id,nome:`Banco: ${x.banco||x.iban}`,tipo:'Conta bancária'})),...ms.map(x=>({id:x.id,nome:`Caixa: ${x.metodo||''}`,tipo:'Método de pagamento'}))];
-            display.style.textAlign='left'; display.style.padding='0'; display.innerHTML=`<div class="fin-pg"><div class="fin-bar"><div class="fin-nota">As contas e caixas abaixo são os destinos dos lançamentos. O saldo é atualizado pelos movimentos e pelas transferências.</div><button class="btn-salvar" type="button" onclick="finNovoMovimento()">+ Movimento de saldo</button></div>${rows.length?`<table class="fin-tbl esq"><thead><tr><th>Conta / caixa</th><th>Tipo</th><th class="n">Saldo</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${escapeHTML(x.nome)}</td><td>${x.tipo}</td><td class="n"><strong>${formatMoeda(finMovConta(x.id))}</strong></td></tr>`).join('')}</tbody></table>`:'<div class="fin-vazio">Cadastre contas bancárias ou métodos de pagamento em Configurações.</div>'}</div>`;
+            display.style.textAlign='left'; display.style.padding='0'; display.innerHTML=`<div class="fin-pg"><div class="fin-bar"><div class="fin-nota">As contas e caixas abaixo são os destinos dos lançamentos. O saldo é atualizado pelos movimentos e pelas transferências.</div><button class="btn-salvar" type="button" onclick="finNovoMovimento()">+ Movimento de saldo</button></div>${rows.length?`<table class="fin-tbl esq"><thead><tr><th>Conta / caixa</th><th>Tipo</th><th class="n">Saldo</th><th class="n">Do qual cativo</th><th class="n">Disponível</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${escapeHTML(x.nome)}</td><td>${x.tipo}</td><td class="n"><strong>${formatMoeda(finMovConta(x.id))}</strong></td><td class="n">${formatMoeda(finCativoConta(x.id))}</td><td class="n">${formatMoeda(finMovConta(x.id) - finCativoConta(x.id))}</td></tr>`).join('')}</tbody></table>`:'<div class="fin-vazio">Cadastre contas bancárias ou métodos de pagamento em Configurações.</div>'}</div>`;
         }, cadastro:function(){ finNovoMovimento(); }};
         window.finNovoMovimento=function(){ document.getElementById('dynamic-fields').innerHTML=`<div class="form-group"><label>Conta / caixa</label><select id="fm-conta" class="form-control" required>${opcoesContasFinanceiras('')}</select></div><div class="form-group"><label>Tipo</label><select id="fm-tipo" class="form-control"><option>Entrada</option><option>Saída</option></select></div><div class="form-group"><label>Valor (€)</label><input id="fm-valor" class="form-control" type="number" min="0.01" step="0.01" required></div><div class="form-group"><label>Data</label><input id="fm-data" class="form-control" type="date" value="${hojeISO()}"></div><div class="form-group"><label>Descrição</label><input id="fm-desc" class="form-control" type="text"></div>`; document.getElementById('modal-titulo').innerText='Movimento de saldo'; document.getElementById('btn-guardar-texto').innerText='Guardar movimento'; abrirModal('500px'); salvarEspecialAtual=async function(){const conta=document.getElementById('fm-conta');const valor=Number(document.getElementById('fm-valor').value)||0;if(!conta.value||valor<=0){mostrarAlertaCustomizado('Selecione a conta e indique um valor válido.','Atenção');return;}await addDoc(collection(db,'FinMovimentos'),{contaId:conta.value,contaNome:conta.options[conta.selectedIndex].textContent,tipo:document.getElementById('fm-tipo').value,valor,data:document.getElementById('fm-data').value||hojeISO(),descricao:document.getElementById('fm-desc').value,criadoEm:new Date().toISOString()});fecharModal();}; };
         TELAS_ESPECIAIS['Mapa de IVA']={dependeDe:FIN_DEPENDE,render:function(display){finSemCadastrar();finAcoesPdf();const anos=finAnosDisponiveis(finMovsVendas(),finMovsCompras(),dadosCadastrados['FinIva']||[]);const rows=new Array(12).fill(0).map((_,i)=>finIvaAno(finAno,i));const total=rows.reduce((a,b)=>a+b,0);const html=`<div class="fin-pg"><div class="fin-bar"><div class="g">${finSelAno(anos)}</div><button class="btn-salvar" onclick="finNovoAjusteIva()">+ Ajuste mensal</button></div>${finCard('IVA líquido por mês',`<table class="fin-tbl"><thead><tr><th>Mês</th><th>IVA líquido</th></tr></thead><tbody>${rows.map((v,i)=>`<tr><td>${FIN_MESES[i]}</td><td>${formatMoeda(v)}</td></tr>`).join('')}<tr class="tot"><td>Total ${finAno}</td><td>${formatMoeda(total)}</td></tr></tbody></table>`)}<div class="fin-nota">O IVA é gerido nesta página. O resumo financeiro mostra apenas o total e o gráfico associados ao mapa.</div></div>`;display.innerHTML=html;}};
@@ -6361,6 +6417,347 @@ tbody tr:nth-child(even){background:#fafafa}
         window.mudarAbaStock = function(a) { abaStock = a; TELAS_ESPECIAIS['Controlo de stocks'].render(document.getElementById('content-display')); };
 
         // Exclusão de documentos torna-se anulação reversível, sem apagar histórico nem financeiro.
+
+        /* ================= ATUALIZAÇÕES PEDIDAS PELO CLIENTE ================= */
+
+        /* ---- Subcategorias ---- */
+        function subcategoriasDe(material) {
+            const c = (dadosCadastrados['Categorias'] || []).find(x => x.material === material);
+            const usadas = (dadosCadastrados['Artigos Fabricados'] || []).filter(a => a.categoria === material).map(a => a.subcategoria);
+            return [...new Set([...((c && c.subcategorias) || []), ...usadas].filter(Boolean))];
+        }
+        function detalheCategoriaHtml(subs, arts, fabs) {
+            if (!arts.length && !fabs.length) return '<div style="color:var(--text-muted);">Nenhum artigo nesta categoria.</div>';
+            const tabelaFab = lista => lista.map(f => `<div style="margin:6px 0 10px;"><div style="font-size:.88rem;"><strong>${escapeHTML(f.codigo || '')}</strong> — ${escapeHTML(f.descricao || f.nome || '')} <span class="badge badge-info">Fabricado</span> · Custo total ${formatMoeda(f.custoTotal)}</div>
+                <table class="inner-table" style="margin-top:4px;"><tr><th>Código</th><th>Descrição</th><th>Qtd</th><th>Custo unit.</th><th>Subtotal</th></tr>${(f.artigos || []).map(a => { const q = Number(a.quantidade) || 1; return `<tr><td>${escapeHTML(a.codigo || '')}</td><td>${escapeHTML(descricaoItem(a))}</td><td>${q}</td><td>${formatMoeda(a.custo)}</td><td>${formatMoeda(a.custo * q)}</td></tr>`; }).join('')}</table></div>`).join('');
+            let h = '';
+            [...subs, ''].forEach(sub => {
+                const grupo = fabs.filter(f => (f.subcategoria || '') === sub);
+                if (grupo.length) h += `<div style="font-weight:700; margin-top:6px;">${escapeHTML(sub || 'Artigos fabricados sem subcategoria')}</div>${tabelaFab(grupo)}`;
+            });
+            if (arts.length) h += `<div style="font-weight:700; margin-top:6px;">Artigos</div><table class="inner-table"><tr><th>Código</th><th>Descrição</th><th>Stock</th></tr>${arts.map(a => `<tr><td>${escapeHTML(a.codigo || '')}</td><td>${escapeHTML(a.descricao || '')}</td><td>${a.semStock ? '—' : (a.stock != null ? a.stock : 0)}</td></tr>`).join('')}</table>`;
+            return h;
+        }
+        window.preencherSubcategoriasConjunto = function(atual) {
+            const sel = document.getElementById('subcategoria-conjunto-input'); if (!sel) return;
+            const subs = subcategoriasDe(document.getElementById('categoria-conjunto-input').value);
+            sel.innerHTML = '<option value="">(sem subcategoria)</option>' + subs.map(x => `<option value="${escapeHTML(x)}" ${x === atual ? 'selected' : ''}>${escapeHTML(x)}</option>`).join('');
+        };
+        window.novaSubcategoriaConjunto = async function() {
+            const material = document.getElementById('categoria-conjunto-input').value;
+            const cat = (dadosCadastrados['Categorias'] || []).find(c => c.material === material);
+            if (!cat) { mostrarAlertaCustomizado('Selecione primeiro a categoria.', 'Atenção'); return; }
+            const nome = (prompt(`Nome da nova subcategoria de "${material}":`) || '').trim(); if (!nome) return;
+            const existente = subcategoriasDe(material).find(x => normTxt(x) === normTxt(nome));
+            if (!existente) {
+                const lista = [...(cat.subcategorias || []), nome];
+                try { await updateDoc(doc(db, 'Categorias', cat.id), { subcategorias: lista }); cat.subcategorias = lista; }
+                catch (e) { mostrarAlertaCustomizado('Erro ao criar a subcategoria.', 'Erro'); return; }
+            }
+            preencherSubcategoriasConjunto(existente || nome);
+        };
+
+        /* ---- Caixa de categorias: só as que existem, abre com 1 clique e permite escrever ---- */
+        (function () {
+            let campoId = null;
+            const fechar = () => { document.getElementById('combo-cat')?.remove(); campoId = null; };
+            function abrir(id, filtrar) {
+                const inp = document.getElementById(id); if (!inp) return fechar();
+                document.getElementById('combo-cat')?.remove(); campoId = id;
+                const t = filtrar ? normTxt(inp.value).trim() : '';
+                const nomes = [...new Set((dadosCadastrados['Categorias'] || []).map(c => c.material).filter(Boolean))].sort((a, b) => a.localeCompare(b)).filter(n => !t || normTxt(n).includes(t));
+                const box = document.createElement('div'); box.id = 'combo-cat'; box.className = 'lista-res';
+                const r = inp.getBoundingClientRect();
+                box.style.cssText = `position:fixed; z-index:900; left:${r.left}px; top:${r.bottom + 2}px; width:${r.width}px; box-shadow:0 8px 24px rgba(0,0,0,.15);`;
+                box.innerHTML = nomes.map(n => `<button type="button" class="conj-item">${escapeHTML(n)}</button>`).join('') || '<p style="padding:10px; color:var(--text-muted); font-size:.83rem;">Nenhuma categoria encontrada.</p>';
+                box.addEventListener('mousedown', e => e.preventDefault());
+                box.addEventListener('click', e => {
+                    const b = e.target.closest('.conj-item'); if (!b) return;
+                    const campo = document.getElementById(id); campo.value = b.textContent;
+                    campo.dispatchEvent(new Event('input', { bubbles: true }));
+                    setTimeout(fechar, 0);
+                });
+                document.body.appendChild(box);
+            }
+            document.addEventListener('click', e => {
+                if (e.target.dataset && e.target.dataset.comboCat) abrir(e.target.id, false);
+                else if (campoId && !e.target.closest('#combo-cat')) fechar();
+            });
+            document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.comboCat) { const id = e.target.id; setTimeout(() => abrir(id, true), 0); } });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab' || e.key === 'Enter') fechar(); });
+            window.addEventListener('resize', fechar);
+        })();
+
+        /* ---- Formulário de documentos: cliente primeiro, armazém 1, código/descrição, IVA ---- */
+        function ivaDosItens(itens, descontoDoc) {
+            const f = 1 - (Number(descontoDoc) || 0) / 100;
+            return (itens || []).reduce((t, i) => t + (Number(i.subtotal) || 0) * f * (Number(i.ivaPct) || 0) / 100, 0);
+        }
+        function ivaDevolucao(pct) {
+            const itens = devolucaoContextoTemp.linhas.map((it, i) => ({ ivaPct: it.ivaPct, subtotal: Math.min(it.disponivel, Math.max(0, parseInt(document.getElementById(`devolver-qtd-${i}`)?.value) || 0)) * it.precoUnit * (1 - (Number(it.desconto) || 0) / 100) }));
+            return Math.round(ivaDosItens(itens, pct) * 100) / 100;
+        }
+        function armazemNumeroUm() {
+            const lista = [...(dadosCadastrados['Armazéns'] || [])].sort((a, b) => (a.criadoEm || '').localeCompare(b.criadoEm || ''));
+            const um = lista.find(a => /(^|\D)0*1(\D|$)/.test(a.nome || '')) || lista[0];
+            return um ? um.nome : '';
+        }
+        window.trancarArtigosSemCliente = function() {
+            const cfg = window._cfgDocumentoAtual || {}, fs = document.getElementById('doc-fs-artigos'); if (!fs) return;
+            const trancar = !!cfg.clientePrimeiro && !document.getElementById('doc-cliente')?.value;
+            fs.disabled = trancar;
+            const aviso = document.getElementById('doc-aviso-cliente'); if (aviso) aviso.style.display = trancar ? '' : 'none';
+        };
+        function prepararFormularioDocumento(cfg) {
+            trancarArtigosSemCliente();
+            const arm = document.getElementById('doc-armazem');
+            if (cfg.armazemPadrao && arm) arm.value = armazemNumeroUm();
+        }
+        // Com um artigo escolhido: o código fica no campo "Código" e a lista mostra só a descrição
+        function separarCodigoDescricao() {
+            const sel = document.getElementById('doc-artigo'), cod = document.getElementById('doc-codigo');
+            if (!sel || !(window._cfgDocumentoAtual || {}).separarCodigo) return;
+            [...sel.options].forEach(o => { if (o.dataset.completo) o.textContent = o.dataset.completo; });
+            const a = sel.value && artigoDocumentoPorId(sel.value); if (!a) return;
+            const op = sel.options[sel.selectedIndex]; op.dataset.completo = op.textContent; op.textContent = a.descricao || a.nome || a.categoria || '';
+            if (cod && document.activeElement !== cod) cod.value = a.codigo || ''; // não substitui o que ainda está a ser escrito
+        }
+        document.addEventListener('focusout', e => { if (e.target.id === 'doc-codigo') separarCodigoDescricao(); });
+        const _sugAtualizacoes = window.sugerirPrecoItemDocumento;
+        window.sugerirPrecoItemDocumento = function(c, p) {
+            _sugAtualizacoes(c, p);
+            if (c !== 'doc') return;
+            const id = document.getElementById('doc-artigo')?.value, a = id && artigoDocumentoPorId(id), iva = document.getElementById('doc-iva');
+            if (a && iva) {
+                // Vendas/orçamento: IVA da tabela de preço do cliente; compras e artigos fabricados: 23%
+                const cli = (dadosCadastrados['Clientes'] || []).find(x => x.id === document.getElementById('doc-cliente')?.value);
+                const tab = a.precos && (a.precos[cli && cli.tabelaPreco ? cli.tabelaPreco - 1 : 0] || a.precos[0]);
+                iva.value = p === 'custo' || a.__fabricado || !tab || tab.iva == null ? 23 : tab.iva;
+            }
+            separarCodigoDescricao();
+        };
+
+        /* ---- Orçamentos: escolher artigos fabricados por categoria e subcategoria ---- */
+        function seletorKitsHtml() {
+            const cats = [...new Set((dadosCadastrados['Artigos Fabricados'] || []).map(a => a.categoria).filter(Boolean))].filter(n => (dadosCadastrados['Categorias'] || []).some(c => c.material === n)).sort();
+            return `<div class="sel-grid" style="margin-bottom:8px;">
+                <div class="form-group" style="grid-column:span 4;"><label>Kits: categoria</label><select id="kit-cat" class="form-control" onchange="filtrarKits(true)"><option value="">Todas</option>${cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')}</select></div>
+                <div class="form-group" style="grid-column:span 4;"><label>Subcategoria</label><select id="kit-sub" class="form-control" onchange="filtrarKits(false)"><option value="">Todas</option></select></div>
+                <div class="form-group" style="grid-column:span 4;"><label>Artigo fabricado</label><select id="kit-art" class="form-control" onchange="if (this.value) { escolherArtigoDoc('doc', 'fab:' + this.value, 'venda'); this.value = ''; }">${opcoesKits('', '')}</select></div>
+            </div>`;
+        }
+        function opcoesKits(cat, sub) {
+            const lista = (dadosCadastrados['Artigos Fabricados'] || []).filter(a => (!cat || a.categoria === cat) && (!sub || a.subcategoria === sub));
+            return `<option value="">${lista.length ? 'Selecione o kit...' : 'Sem artigos fabricados'}</option>` + lista.map(a => `<option value="${a.id}">${escapeHTML(a.codigo || '')} - ${escapeHTML(a.descricao || a.nome || '')}</option>`).join('');
+        }
+        window.filtrarKits = function(mudouCategoria) {
+            const cat = document.getElementById('kit-cat').value, sel = document.getElementById('kit-sub');
+            if (mudouCategoria) sel.innerHTML = '<option value="">Todas</option>' + (cat ? subcategoriasDe(cat) : []).map(x => `<option value="${escapeHTML(x)}">${escapeHTML(x)}</option>`).join('');
+            document.getElementById('kit-art').innerHTML = opcoesKits(cat, sel.value);
+        };
+
+        /* ---- Obras: numeração ---- */
+        function proximoNumeroObra(ano = new Date().getFullYear()) {
+            const usados = (dadosCadastrados['Fichas de Serviço'] || []).map(o => new RegExp(`^OB (\\d+)/${ano}$`).exec(o.numero || '')).filter(Boolean).map(m => Number(m[1]));
+            return `OB ${String(Math.max(0, ...usados) + 1).padStart(4, '0')}/${ano}`;
+        }
+        let numeracaoEmCurso = null;
+        function numerarObrasSemNumero() {
+            if (numeracaoEmCurso) return numeracaoEmCurso;
+            const sem = (dadosCadastrados['Fichas de Serviço'] || []).filter(o => !o.numero).sort((a, b) => (a.criadoEm || '').localeCompare(b.criadoEm || ''));
+            if (!sem.length) return Promise.resolve();
+            numeracaoEmCurso = (async () => {
+                try {
+                    for (const o of sem) {
+                        const numero = proximoNumeroObra(Number(String(o.criadoEm || o.dataInicio || '').slice(0, 4)) || new Date().getFullYear());
+                        o.numero = numero;
+                        await updateDoc(doc(db, 'Fichas de Serviço', o.id), { numero });
+                    }
+                } catch (e) { console.error('Não foi possível numerar as obras.', e); }
+                numeracaoEmCurso = null;
+            })();
+            return numeracaoEmCurso;
+        }
+        function nomeObra(o) { return `${o.numero ? o.numero + ' · ' : ''}${o.clienteNome} - ${o.descricao}`; }
+        function notaDeObra(n) { return n.origemColecao === 'GuiaRemessa' || !!n.obraId; }
+        function faturaDaObra(o) {
+            if (!o || !o.faturaNumero) return '';
+            const f = (dadosCadastrados['Faturas'] || []).find(x => x.id === o.faturaId);
+            return f && f.status === 'Anulada' ? '' : o.faturaNumero;
+        }
+
+        /* ---- Horas faturadas: a quantidade fica fixa ---- */
+        function hsFaturada(h) {
+            if (h.origemFaturaNumero) return h.origemFaturaNumero;
+            return faturaDaObra((dadosCadastrados['Fichas de Serviço'] || []).find(o => o.id === h.obraId));
+        }
+        function hsPorVerificar(h) { return !!h.origemFaturaNumero && !h.horasVerificadas; }
+        function ehLinhaServico(i) {
+            if (!i) return false;
+            if (!i.artigoId) return i.codigo === 'MO';
+            const a = (dadosCadastrados['Artigos'] || []).find(x => x.id === i.artigoId);
+            return normTxt((a && a.categoria) || i.categoria).trim() === 'servico prestado';
+        }
+        function horasDosItens(itens) { return (itens || []).filter(ehLinhaServico).reduce((t, i) => t + (Number(i.quantidade) || 0), 0); }
+        function horasBloqueadasDoc() {
+            const cfg = window._cfgDocumentoAtual || {}, d = window._docEditAtual;
+            return d && ['Faturas', 'FaturasSimplificadas', 'FaturasRecibo'].includes(cfg.collection) ? horasDosItens(d.itens) : 0;
+        }
+        function abrirFormHorasFaturadas(h) {
+            const total = hsNormais(h) + hsExtra(h);
+            document.getElementById('dynamic-fields').innerHTML = `
+                <p class="form-full" style="font-size:.85rem; margin-bottom:10px;">${escapeHTML(hsFuncLabel(h))} · faturado em <strong>${escapeHTML(hsFaturada(h))}</strong> · <strong>${hsNum(total)} h</strong><br>O total de horas faturadas não pode ser alterado. Indique apenas quantas foram normais e quantas extra.</p>
+                <div class="form-group"><label>Horas normais</label><input type="number" id="hsf-normais" class="form-control" min="0" max="${total}" step="0.25" value="${hsNormais(h)}" oninput="document.getElementById('hsf-extra').value = Math.max(0, ${total} - (parseFloat(this.value) || 0))"></div>
+                <div class="form-group"><label>Horas extra</label><input type="number" id="hsf-extra" class="form-control" min="0" max="${total}" step="0.25" value="${hsExtra(h)}" oninput="document.getElementById('hsf-normais').value = Math.max(0, ${total} - (parseFloat(this.value) || 0))"></div>
+                <div class="form-group form-full"><label>Registo</label><input type="text" id="hsf-registo" class="form-control" maxlength="200" value="${escapeHTML(h.registo || '')}"></div>`;
+            document.getElementById('modal-titulo').innerText = 'Verificar horas faturadas';
+            document.getElementById('btn-guardar-texto').innerText = 'Confirmar horas';
+            abrirModal('500px');
+            salvarEspecialAtual = async function() {
+                const n = parseFloat(document.getElementById('hsf-normais').value) || 0, e = parseFloat(document.getElementById('hsf-extra').value) || 0;
+                if (n < 0 || e < 0 || Math.abs(n + e - total) > 0.001) { mostrarAlertaCustomizado(`A soma das horas normais e extra tem de ser ${hsNum(total)}.`, 'Atenção'); return; }
+                try { await updateDoc(doc(db, 'Horas de Serviço', h.id), { horasNormais: n, horasExtra: e, horasVerificadas: true, registo: document.getElementById('hsf-registo').value.trim(), atualizadoEm: new Date().toISOString() }); fecharModal(); mostrarAlertaCustomizado('Horas confirmadas.', 'Sucesso'); }
+                catch (err) { mostrarAlertaCustomizado('Erro ao guardar.', 'Erro'); }
+            };
+        }
+
+        /* ---- Orçamentos: validar, pagamentos em partes, saldo cativo ---- */
+        function estadoOrcamento(o) { return o.status === 'Convertido' ? 'Validado' : o.status; }
+        function totalPagoOrc(o) { return Math.round(((o && o.pagamentosOrc) || []).reduce((t, p) => t + (Number(p.valor) || 0), 0) * 100) / 100; }
+        function orcamentoDaObra(obra) { return obra && obra.orcamentoId ? (dadosCadastrados['Orçamentos'] || []).find(o => o.id === obra.orcamentoId) : null; }
+        window.validarOrcamento = async function(id) {
+            const o = (dadosCadastrados['Orçamentos'] || []).find(x => x.id === id); if (!o || o.status !== 'Em Aberto') return;
+            const obraTexto = (o.obraTexto || prompt('Qual é a obra deste orçamento?') || '').trim();
+            if (!obraTexto) return;
+            if (!confirm(`Validar o orçamento ${o.numero}?\n\nSerá aberta automaticamente a folha de obra "${obraTexto}".`)) return;
+            try {
+                const obraId = 'orc_' + o.id;
+                let numero = ((dadosCadastrados['Fichas de Serviço'] || []).find(f => f.id === obraId) || {}).numero;
+                if (!numero) {
+                    await numerarObrasSemNumero(); // as obras antigas ficam com os primeiros números
+                    numero = proximoNumeroObra();
+                    await setDoc(doc(db, 'Fichas de Serviço', obraId), { numero, clienteId: o.clienteId, clienteNome: o.clienteNome, descricao: obraTexto, nota: '', dataInicio: hojeISO(), status: 'Em Aberto', orcamentoId: o.id, orcamentoNumero: o.numero, criadoEm: new Date().toISOString() });
+                }
+                await updateDoc(doc(db, 'Orçamentos', id), { status: 'Validado', obraTexto, obraId, validadoEm: new Date().toISOString() });
+                mostrarAlertaCustomizado(`Orçamento validado. Folha de obra ${numero} aberta.`, 'Sucesso');
+            } catch (e) { mostrarAlertaCustomizado('Erro ao validar o orçamento.', 'Erro'); }
+        };
+        window.abrirPagamentosOrcamento = function(id) {
+            const o = (dadosCadastrados['Orçamentos'] || []).find(x => x.id === id); if (!o) return;
+            const obra = (dadosCadastrados['Fichas de Serviço'] || []).find(f => f.orcamentoId === o.id);
+            const fechada = !!faturaDaObra(obra);
+            const pagos = totalPagoOrc(o), falta = Math.max(0, Math.round(((Number(o.total) || 0) - pagos) * 100) / 100);
+            const lista = o.pagamentosOrc || [];
+            document.getElementById('dynamic-fields').innerHTML = `
+                <p class="form-full" style="font-size:.9rem; margin-bottom:10px;">${escapeHTML(o.clienteNome || '')} · Total <strong>${formatMoeda(o.total)}</strong> · Recebido ${formatMoeda(pagos)} · <strong>Por receber ${formatMoeda(falta)}</strong></p>
+                <div class="form-full">${lista.length ? `<table class="inner-table"><tr><th>Recibo</th><th>Data</th><th>Método</th><th>Nota</th><th>Valor</th><th></th></tr>${lista.map((p, i) => `<tr><td>${escapeHTML(p.recibo)}</td><td>${formatDataPt(p.data)}</td><td>${escapeHTML(p.modo)}</td><td>${escapeHTML(p.nota || '-')}</td><td>${formatMoeda(p.valor)}</td><td><button type="button" class="btn-cancelar" style="padding:3px 10px;" onclick="imprimirPagamentoOrcamento('${o.id}', ${i})">Imprimir</button></td></tr>`).join('')}</table>` : '<p style="color:var(--text-muted);">Ainda sem pagamentos.</p>'}</div>
+                ${fechada ? `<p class="form-full" style="margin-top:10px;">Obra concluída e faturada em ${escapeHTML(obra.faturaNumero)}. Novos pagamentos são registados na fatura.</p>` : (falta > 0 ? `
+                <div class="form-group" style="margin-top:12px;"><label>Valor recebido (€)</label><input type="number" id="po-valor" class="form-control" min="0.01" max="${falta}" step="0.01"></div>
+                <div class="form-group" style="margin-top:12px;"><label>Data</label><input type="date" id="po-data" class="form-control" value="${hojeISO()}"></div>
+                <div class="form-group"><label>Método de pagamento</label><select id="po-modo" class="form-control">${opcoesMetodoPagamento('', false)}</select></div>
+                <div class="form-group"><label>Nota (opcional)</label><input type="text" id="po-nota" class="form-control" placeholder="Ex: 1.ª parte"></div>
+                <p class="form-full" style="font-size:.78rem; color:var(--text-muted);">O valor entra já nas contas como <strong>saldo cativo</strong> até a obra ser concluída.</p>` : '')}`;
+            document.getElementById('modal-titulo').innerText = `Pagamentos — ${o.numero}`;
+            document.getElementById('btn-guardar-texto').innerText = 'Registar pagamento';
+            document.getElementById('btn-guardar-texto').style.display = !fechada && falta > 0 ? 'flex' : 'none';
+            document.getElementById('btn-avancar-bundle').style.display = 'none';
+            abrirModal('700px');
+            salvarEspecialAtual = async function() {
+                if (fechada) return;
+                const valor = Math.round((parseFloat(document.getElementById('po-valor')?.value) || 0) * 100) / 100;
+                const modo = document.getElementById('po-modo')?.value || '', data = document.getElementById('po-data')?.value || hojeISO();
+                if (valor <= 0 || valor > falta + 0.005) { mostrarAlertaCustomizado(`Indique um valor entre 0,01 € e ${formatMoeda(falta)}.`, 'Atenção'); return; }
+                const conta = (dadosCadastrados['Métodos de pagamento'] || []).find(x => String(x.metodo || '').trim() === modo);
+                if (!conta) { mostrarAlertaCustomizado('Selecione o método de pagamento (crie-o em Configurações › Métodos de pagamento).', 'Atenção'); return; }
+                const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
+                try {
+                    const ano = new Date().getFullYear();
+                    const n = (dadosCadastrados['Orçamentos'] || []).flatMap(x => x.pagamentosOrc || []).map(p => new RegExp(`^RO (\\d+)/${ano}$`).exec(p.recibo || '')).filter(Boolean).map(m => Number(m[1]));
+                    const recibo = `RO ${String(Math.max(0, ...n) + 1).padStart(4, '0')}/${ano}`;
+                    const pagamentosOrc = [...lista, { valor, data, modo, recibo, nota: document.getElementById('po-nota').value.trim() }];
+                    await updateDoc(doc(db, 'Orçamentos', o.id), { pagamentosOrc });
+                    o.pagamentosOrc = pagamentosOrc;
+                    await addDoc(collection(db, 'FinMovimentos'), { contaId: conta.id, contaNome: `Caixa: ${conta.metodo}`, tipo: 'Entrada', valor, data, descricao: `Recebimento ${o.numero} (${recibo})`, cativo: true, orcamentoId: o.id, origemAutomatica: true, criadoEm: new Date().toISOString() });
+                    btn.disabled = false;
+                    abrirPagamentosOrcamento(o.id);
+                    imprimirPagamentoOrcamento(o.id, pagamentosOrc.length - 1);
+                } catch (e) { mostrarAlertaCustomizado('Erro ao registar o pagamento.', 'Erro'); btn.disabled = false; btn.innerText = 'Registar pagamento'; }
+            };
+        };
+        window.imprimirPagamentoOrcamento = function(id, indice) {
+            const o = (dadosCadastrados['Orçamentos'] || []).find(x => x.id === id); const p = o && (o.pagamentosOrc || [])[indice]; if (!p) return;
+            const emp = dadosEmpresa || {}, cli = (dadosCadastrados['Clientes'] || []).find(c => c.id === o.clienteId) || {};
+            const ate = (o.pagamentosOrc || []).slice(0, indice + 1), pago = ate.reduce((t, x) => t + (Number(x.valor) || 0), 0);
+            abrirPreVisualizacao(`<!DOCTYPE html><html lang="pt-PT"><head><meta charset="utf-8"><title>${escapeHTML(p.recibo)}</title><style>body{font-family:Arial,sans-serif;font-size:13px;color:#111;margin:0;padding:34px;background:#fff;line-height:1.6}h1{font-size:18px;margin:26px 0 4px}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}th,td{text-align:left;border-bottom:1px solid #ddd;padding:6px}th{border-bottom:1px solid #111}.r{text-align:right}.box{border:2px solid #111;border-radius:6px;padding:18px;margin-top:14px}.ass{margin-top:60px;width:260px;border-top:1px solid #111;text-align:center;font-size:11px}</style></head><body>
+                <div><strong style="font-size:16px">${escapeHTML(emp.nome || emp.empresa || '')}</strong><br>${escapeHTML(emp.morada || '')}${emp.codigoPostal ? '<br>' + escapeHTML(emp.codigoPostal) : ''}${emp.nif ? '<br>NIF ' + escapeHTML(emp.nif) : ''}</div>
+                <h1>Comprovativo de pagamento ${escapeHTML(p.recibo)}</h1><div>Data: ${formatDataPt(p.data)}</div>
+                <div class="box">Recebemos de <strong>${escapeHTML(o.clienteNome || '')}</strong>${cli.nif ? ' (NIF ' + escapeHTML(cli.nif) + ')' : ''} a quantia de <strong>${formatMoeda(p.valor)}</strong>, por ${escapeHTML(p.modo)}, referente ao orçamento <strong>${escapeHTML(o.numero)}</strong>${o.obraTexto ? ` — obra: <strong>${escapeHTML(o.obraTexto)}</strong>` : ''}.${p.nota ? '<br>Nota: ' + escapeHTML(p.nota) : ''}</div>
+                <table><thead><tr><th>Recibo</th><th>Data</th><th>Método</th><th class="r">Valor</th></tr></thead><tbody>${ate.map(x => `<tr><td>${escapeHTML(x.recibo)}</td><td>${formatDataPt(x.data)}</td><td>${escapeHTML(x.modo)}</td><td class="r">${formatMoeda(x.valor)}</td></tr>`).join('')}</tbody></table>
+                <div class="r" style="margin-top:12px">Total do orçamento: ${formatMoeda(o.total)}<br>Total recebido: ${formatMoeda(pago)}<br><strong>Por receber: ${formatMoeda(Math.max(0, (Number(o.total) || 0) - pago))}</strong></div>
+                <div class="ass">Assinatura</div></body></html>`, p.recibo);
+        };
+        async function libertarSaldoCativo(orcamentoId) {
+            for (const m of (dadosCadastrados['FinMovimentos'] || []).filter(x => x.orcamentoId === orcamentoId && x.cativo)) {
+                await updateDoc(doc(db, 'FinMovimentos', m.id), { cativo: false, libertadoEm: new Date().toISOString() });
+            }
+        }
+        async function emitirRecibosDoOrcamento(fatura, pagamentos, total) {
+            if (!pagamentos.length) return;
+            const lista = []; let acumulado = 0;
+            // o primeiro número segue a série dos recibos; os seguintes são contados aqui para não repetir
+            const [, base, ano] = /(\d+)\/(\d+)$/.exec(await proximoNumeroDocumento('RecibosVenda', 'REC'));
+            for (const [i, p] of pagamentos.entries()) {
+                const numero = `REC ${String(Number(base) + i).padStart(4, '0')}/${ano}`;
+                acumulado += Number(p.valor) || 0;
+                await addDoc(collection(db, 'RecibosVenda'), { numero, faturaId: fatura.id, faturaNumero: fatura.numero, colecaoOrigem: 'Faturas', clienteId: fatura.clienteId || null, clienteNome: fatura.clienteNome || '',
+                    total: p.valor, modoPagamento: p.modo || '', parcial: acumulado < total - 0.005, data: p.data, criadoEm: new Date().toISOString() });
+                lista.push({ ...p, recibo: numero });
+            }
+            await updateDoc(doc(db, 'Faturas', fatura.id), { pagamentos: lista });
+        }
+        function finCativoConta(id) { return (dadosCadastrados['FinMovimentos'] || []).filter(m => m.cativo && m.contaId === id).reduce((t, m) => t + (Number(m.valor) || 0), 0); }
+        function totalCativo() { return (dadosCadastrados['FinMovimentos'] || []).filter(m => m.cativo).reduce((t, m) => t + (Number(m.valor) || 0), 0); }
+        function motivoBloqueioExclusao(col, d) {
+            if (!d) return '';
+            if (col === 'Orçamentos' && totalPagoOrc(d) > 0) return 'Este orçamento tem pagamentos registados e não pode ser eliminado.';
+            if (col === 'Fichas de Serviço' && totalPagoOrc(orcamentoDaObra(d)) > 0 && !faturaDaObra(d)) return 'Esta obra tem pagamentos recebidos (saldo cativo) e não pode ser anulada.';
+            if (col === 'Horas de Serviço' && hsFaturada(d)) return 'Estas horas já foram faturadas e não podem ser eliminadas.';
+            return '';
+        }
+        function detalheObraOrcamentoHtml(obra) {
+            const o = orcamentoDaObra(obra); if (!o) return '';
+            return `<div style="margin-bottom:12px; padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-size:.88rem; display:flex; gap:12px; flex-wrap:wrap; align-items:center;"><span><strong>Orçamento ${escapeHTML(o.numero)}:</strong> ${formatMoeda(o.total)} · Recebido ${formatMoeda(totalPagoOrc(o))}${faturaDaObra(obra) ? '' : ' (saldo cativo)'}</span><button type="button" class="btn-cancelar" style="padding:4px 10px;" onclick="abrirPagamentosOrcamento('${o.id}')">Pagamentos</button></div>`;
+        }
+
+        /* ---- Orçamentos: dashboard de validados e recusados ---- */
+        let abaOrc = 'lista', anoOrc = new Date().getFullYear();
+        window.mudarAbaOrc = function(a) { abaOrc = a; TELAS_ESPECIAIS['Orçamentos'].render(document.getElementById('content-display')); };
+        window.mudarAnoOrc = function(a) { anoOrc = Number(a); TELAS_ESPECIAIS['Orçamentos'].render(document.getElementById('content-display')); };
+        function dashboardOrcamentosHtml() {
+            const todos = (dadosCadastrados['Orçamentos'] || []).filter(o => o.status !== 'Anulada');
+            const anos = [...new Set([new Date().getFullYear(), ...todos.map(o => finAnoDe(o.data)).filter(Boolean)])].sort((a, b) => b - a);
+            const lista = todos.filter(o => !anoOrc || finAnoDe(o.data) === anoOrc);
+            const grupo = s => lista.filter(o => estadoOrcamento(o) === s);
+            const v = grupo('Validado'), r = grupo('Recusado'), a = grupo('Em Aberto');
+            const soma = l => l.reduce((t, o) => t + (Number(o.total) || 0), 0);
+            const pct = (n, d) => d ? (n / d * 100).toLocaleString('pt-PT', { maximumFractionDigits: 1 }) + '%' : '0%';
+            const decididos = v.length + r.length;
+            const cartao = (t, l, cor) => `<div class="view-card" style="flex:1; min-width:200px; padding:16px 18px; text-align:left; border-left:4px solid ${cor};"><div style="font-size:.75rem; text-transform:uppercase; color:var(--text-muted);">${t}</div><div style="font-size:1.8rem; font-weight:800;">${pct(l.length, lista.length)}</div><div style="font-size:.85rem; color:var(--text-muted);">${l.length} orçamento(s) · ${formatMoeda(soma(l))}</div></div>`;
+            const barra = (l, cor) => lista.length && l.length ? `<div style="width:${l.length / lista.length * 100}%; background:${cor};"></div>` : '';
+            return `<div style="padding:14px 16px;"><select class="form-control" style="max-width:180px;" onchange="mudarAnoOrc(this.value)"><option value="0">Todos os anos</option>${anos.map(x => `<option value="${x}" ${x === anoOrc ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap; padding:0 16px;">${cartao('Validados', v, '#15803d')}${cartao('Recusados', r, '#ef4444')}${cartao('Em aberto', a, '#F5A623')}</div>
+                <div style="padding:18px 16px;"><div style="display:flex; height:22px; border-radius:6px; overflow:hidden; background:#e5e7eb;">${barra(v, '#15803d')}${barra(r, '#ef4444')}${barra(a, '#F5A623')}</div>
+                <p style="margin-top:14px;">Dos ${decididos} orçamento(s) já decididos: <strong style="color:#15803d;">${pct(v.length, decididos)} validados</strong> e <strong style="color:var(--danger);">${pct(r.length, decididos)} recusados</strong>.</p></div>`;
+        }
+        { const tela = TELAS_ESPECIAIS['Orçamentos'], base = tela.render;
+          tela.dependeDe = [...tela.dependeDe, 'Fichas de Serviço'];
+          tela.render = function(display) {
+              const abas = `<div class="abas"><button type="button" class="${abaOrc === 'lista' ? 'on' : ''}" onclick="mudarAbaOrc('lista')">Orçamentos</button><button type="button" class="${abaOrc === 'dash' ? 'on' : ''}" onclick="mudarAbaOrc('dash')">Dashboard</button></div>`;
+              if (abaOrc === 'lista') { base(display); display.insertAdjacentHTML('afterbegin', abas); if (document.activeElement && document.activeElement.id === 'pesq-docs') manterFoco('pesq-docs'); return; }
+              display.style.textAlign = 'left'; display.style.padding = '0';
+              display.innerHTML = abas + dashboardOrcamentosHtml();
+          };
+        }
 
         /* ================= CONSULTAS — relatórios operacionais ================= */
         const CONSULTAS_VENDAS = ['Faturas','FaturasSimplificadas','FaturasRecibo'];
@@ -6434,7 +6831,7 @@ tbody tr:nth-child(even){background:#fafafa}
                 html+=consultaKpis([{v:formatMoeda(arr.reduce((t,g)=>t+g.v,0)-arr.reduce((t,g)=>t+g.c,0)),l:'Margem estimada'},{v:String(arr.length),l:'Vendedores com vendas'}]);
                 html+=consultaTabela(['Vendedor','Vendas sem IVA','Custo','Margem','Margem %'],rows,'Sem vendas com artigos associados.');
             } else if (nome==='Mapas de IVA' || nome==='Mapas IVA' || nome==='Mapa de encontro do IVA') {
-                const vm=new Array(12).fill(0), cm=new Array(12).fill(0); vendas.forEach(d=>(d.itens||[]).forEach(i=>{const a=(dadosCadastrados['Artigos']||[]).find(x=>x.id===i.artigoId),iva=finNum(a?.precos?.[0]?.iva);vm[finMesDe(d.data)]+=finNum(i.subtotal)*iva/(100+iva);})); compras.forEach(d=>(d.itens||[]).forEach(i=>{const a=(dadosCadastrados['Artigos']||[]).find(x=>x.id===i.artigoId),iva=finNum(a?.precos?.[0]?.iva);cm[finMesDe(d.data)]+=finNum(i.subtotal)*iva/(100+iva);}));
+                const vm=new Array(12).fill(0), cm=new Array(12).fill(0); vendas.forEach(d=>(d.itens||[]).forEach(i=>{const a=(dadosCadastrados['Artigos']||[]).find(x=>x.id===i.artigoId),iva=finNum(a?.precos?.[0]?.iva);vm[finMesDe(d.data)]+=i.ivaPct!=null?ivaDosItens([i],d.desconto):finNum(i.subtotal)*iva/(100+iva);})); compras.forEach(d=>(d.itens||[]).forEach(i=>{const a=(dadosCadastrados['Artigos']||[]).find(x=>x.id===i.artigoId),iva=finNum(a?.precos?.[0]?.iva);cm[finMesDe(d.data)]+=i.ivaPct!=null?ivaDosItens([i],d.desconto):finNum(i.subtotal)*iva/(100+iva);}));
                 const ms=consultaMeses(), tv=ms.reduce((t,i)=>t+vm[i],0), tc=ms.reduce((t,i)=>t+cm[i],0), rows=ms.map(i=>`<tr><td>${FIN_MESES[i]}</td><td class="n">${formatMoeda(vm[i])}</td><td class="n">${formatMoeda(cm[i])}</td><td class="n">${formatMoeda(vm[i]-cm[i])}</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td class="n">${formatMoeda(tv)}</td><td class="n">${formatMoeda(tc)}</td><td class="n">${formatMoeda(tv-tc)}</td></tr>`; html+=consultaTabela(['Mês','IVA liquidado','IVA dedutível','Saldo IVA'],rows);
             } else if (nome==='Listagem de Pendentes') {
                 let lista=[]; const sub=document.getElementById('sub-category-title').innerText;
@@ -6452,7 +6849,7 @@ tbody tr:nth-child(even){background:#fafafa}
         }
         ['Extrato de Vendas','Análise de Vendas','Margens de Lucro','Mapas de IVA','Listagem de Pendentes','Histórico de Clientes','Listagem de Documentos','Mapa de encontro do IVA','Mapa de Retenções','Extrato de Compras','Análise de Compras','Mapas IVA','Histórico de Fornecedores','Histórico de Vendedores'].forEach(n=>{TELAS_ESPECIAIS[n]={dependeDe:[...CONSULTAS_VENDAS,...CONSULTAS_COMPRAS,'NotasCreditoVenda','NotasCreditoFornecedor','FinIva','Clientes','Fornecedores','Vendedores','Artigos'],render:d=>consultaRender(d,n)};});
 
-        const _confirmarExclusao=window.confirmarExclusao; window.confirmarExclusao=async function(){const aba=document.getElementById('subview-title').innerText,sub=document.getElementById('sub-category-title').innerText;let col=resolverColecaoEspecial(sub,aba);if(window.confirmarExclusaoColecaoForcada){col=window.confirmarExclusaoColecaoForcada;window.confirmarExclusaoColecaoForcada=null;}const d=(dadosCadastrados[col]||[]).find(x=>x.id===idParaExcluir);const trans=['Faturas','FaturasSimplificadas','FaturasRecibo','GuiaRemessa','Faturas pro forma','FaturasFornecedor','FaturasSimplificadasFornecedor','NotasCreditoVenda','NotasCreditoFornecedor','NotasDevolucaoFornecedor','Devoluções Pagamento','Nota de Quebra','Fichas de Serviço','Horas de Serviço','Avenças'];if(d&&trans.includes(col)){if(!confirm(`Anular ${d.numero||'este registo'}? O histórico será mantido.`))return;await updateDoc(doc(db,col,d.id),{status:'Anulada',anuladaEm:new Date().toISOString()});if(d.itens&&d.itens.length&&typeof aplicarMovimentoStock==='function'){const cfg=Object.values(DOCUMENTOS_REGISTRY).find(x=>x.collection===col);if(cfg&&cfg.movimentoStock!=='nenhum'&&!d.semMovimentoStock)await aplicarMovimentoStock(d.itens,cfg.movimentoStock==='saida'?'entrada':'saida');}fecharModalExclusao();mostrarAlertaCustomizado('Registo anulado; o histórico foi preservado.','Sucesso');return;}return _confirmarExclusao();};
+        const _confirmarExclusao=window.confirmarExclusao; window.confirmarExclusao=async function(){const aba=document.getElementById('subview-title').innerText,sub=document.getElementById('sub-category-title').innerText;let col=resolverColecaoEspecial(sub,aba);if(window.confirmarExclusaoColecaoForcada){col=window.confirmarExclusaoColecaoForcada;window.confirmarExclusaoColecaoForcada=null;}const d=(dadosCadastrados[col]||[]).find(x=>x.id===idParaExcluir);const bloqueio=motivoBloqueioExclusao(col,d);if(bloqueio){fecharModalExclusao();mostrarAlertaCustomizado(bloqueio,'Atenção');return;}const trans=['Faturas','FaturasSimplificadas','FaturasRecibo','GuiaRemessa','Faturas pro forma','FaturasFornecedor','FaturasSimplificadasFornecedor','NotasCreditoVenda','NotasCreditoFornecedor','NotasDevolucaoFornecedor','Devoluções Pagamento','Nota de Quebra','Fichas de Serviço','Horas de Serviço','Avenças'];if(d&&trans.includes(col)){if(!confirm(`Anular ${d.numero||'este registo'}? O histórico será mantido.`))return;await updateDoc(doc(db,col,d.id),{status:'Anulada',anuladaEm:new Date().toISOString()});if(d.itens&&d.itens.length&&typeof aplicarMovimentoStock==='function'){const cfg=Object.values(DOCUMENTOS_REGISTRY).find(x=>x.collection===col);if(cfg&&cfg.movimentoStock!=='nenhum'&&!d.semMovimentoStock)await aplicarMovimentoStock(d.itens,cfg.movimentoStock==='saida'?'entrada':'saida');}fecharModalExclusao();mostrarAlertaCustomizado('Registo anulado; o histórico foi preservado.','Sucesso');return;}return _confirmarExclusao();};
 
 
         /* ================================================================
