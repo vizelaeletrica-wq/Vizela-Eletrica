@@ -2392,7 +2392,7 @@
                     let html = `<table class="elegant-table"><thead><tr><th>Número</th>${cfg.exigeCliente ? `<th>${cfg.entidadeLabel || 'Cliente'}</th>` : ''}<th>Data</th>${cfg.materialRotulo ? `<th>${cfg.materialRotulo}</th>` : ''}<th>Desconto</th><th>Total</th><th>Status</th><th style="min-width:200px;">Ações</th></tr></thead><tbody>`;
                     [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                         html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)">
-                            <td>${escapeHTML(item.numero)}${cfg.campoObra && item.obraTexto ? `<div style="font-size:.75rem;color:var(--text-muted);">Obra: ${escapeHTML(item.obraTexto)}</div>` : ''}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}${cfg.materialUnico ? '' : `<div style="font-size:.75rem;color:var(--text-muted);">${escapeHTML([...new Set((item.itens || []).map(i => i.descricao).filter(Boolean))].join(', ') || '')}</div>`}</td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(cfg.campoObra ? estadoOrcamento(item) : item.status)}${cfg.campoObra && totalPagoOrc(item) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Recebido ${formatMoeda(totalPagoOrc(item))}</div>` : ''}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
+                            <td>${escapeHTML(item.numero)}${cfg.campoObra && item.obraTexto ? `<div style="font-size:.75rem;color:var(--text-muted);">Obra: ${escapeHTML(item.obraTexto)}</div>` : ''}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}${cfg.materialUnico ? '' : `<div style="font-size:.75rem;color:var(--text-muted);">${escapeHTML([...new Set((item.itens || []).map(i => i.descricao).filter(Boolean))].join(', ') || '')}</div>`}</td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(cfg.campoObra ? estadoOrcamento(item) : item.status)}${cfg.campoObra ? estadoListaOrcHtml(item) : ''}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
                             <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.validarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.validarFn}('${item.id}')" title="Validado (aceite pelo cliente): abre a folha de obra" aria-label="Validado"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></button>` : ''}${cfg.campoObra && item.status === 'Validado' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); abrirPagamentosOrcamento('${item.id}')" title="Pagamentos do cliente" aria-label="Pagamentos"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.recusarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); ${cfg.recusarFn}('${item.id}')" title="Marcar como recusado"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
                         </tr>
                         <tr id="det-${item.id}" class="details-row"><td colspan="${(cfg.exigeCliente ? 7 : 6) + (cfg.materialRotulo ? 1 : 0)}" style="padding:10px 20px;">${detalheItensHtml(item)}${anexoPagamentosHtml(item)}</td></tr>`;
@@ -6646,12 +6646,12 @@ tbody tr:nth-child(even){background:#fafafa}
             const o = (dadosCadastrados['Orçamentos'] || []).find(x => x.id === id); if (!o) return;
             const obra = (dadosCadastrados['Fichas de Serviço'] || []).find(f => f.orcamentoId === o.id);
             const fechada = !!faturaDaObra(obra);
-            const pagos = totalPagoOrc(o), falta = Math.max(0, Math.round(((Number(o.total) || 0) - pagos) * 100) / 100);
+            const contas = contasOrc(o), pagos = contas.recebido, falta = contas.falta;
             const lista = o.pagamentosOrc || [];
             document.getElementById('dynamic-fields').innerHTML = `
-                <p class="form-full" style="font-size:.9rem; margin-bottom:10px;">${escapeHTML(o.clienteNome || '')} · Total <strong>${formatMoeda(o.total)}</strong> · Recebido ${formatMoeda(pagos)} · <strong>Por receber ${formatMoeda(falta)}</strong></p>
+                <p class="form-full" style="font-size:.9rem; margin-bottom:10px;">${escapeHTML(o.clienteNome || '')} · Total <strong>${formatMoeda(contas.total)}</strong> · Recebido ${formatMoeda(pagos)} · <strong>Por receber ${formatMoeda(falta)}</strong></p>
                 <div class="form-full">${lista.length ? `<table class="inner-table"><tr><th>Recibo</th><th>Data</th><th>Método</th><th>Nota</th><th>Valor</th><th></th></tr>${lista.map((p, i) => `<tr><td>${escapeHTML(p.recibo)}</td><td>${formatDataPt(p.data)}</td><td>${escapeHTML(p.modo)}</td><td>${escapeHTML(p.nota || '-')}</td><td>${formatMoeda(p.valor)}</td><td><button type="button" class="btn-cancelar" style="padding:3px 10px;" onclick="imprimirPagamentoOrcamento('${o.id}', ${i})">Imprimir</button></td></tr>`).join('')}</table>` : '<p style="color:var(--text-muted);">Ainda sem pagamentos.</p>'}</div>
-                ${fechada ? `<p class="form-full" style="margin-top:10px;">Obra concluída e faturada em ${escapeHTML(obra.faturaNumero)}. Novos pagamentos são registados na fatura.</p>` : (falta > 0 ? `
+                ${fechada ? `<p class="form-full" style="margin-top:10px;">Obra concluída e faturada em ${escapeHTML(obra.faturaNumero)}. Novos pagamentos são registados na fatura.${falta > 0 ? ` <button type="button" class="btn-cancelar" style="padding:3px 10px;" onclick="registarPagamentoParcial('Faturas', '${obra.faturaId}')">Registar pagamento na fatura</button>` : ''}</p>` : (falta > 0 ? `
                 <div class="form-group" style="margin-top:12px;"><label>Valor recebido (€)</label><input type="number" id="po-valor" class="form-control" min="0.01" max="${falta}" step="0.01"></div>
                 <div class="form-group" style="margin-top:12px;"><label>Data</label><input type="date" id="po-data" class="form-control" value="${hojeISO()}"></div>
                 <div class="form-group"><label>Método de pagamento</label><select id="po-modo" class="form-control">${opcoesMetodoPagamento('', false)}</select></div>
@@ -6729,31 +6729,134 @@ tbody tr:nth-child(even){background:#fafafa}
             return `<div style="margin-bottom:12px; padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-size:.88rem; display:flex; gap:12px; flex-wrap:wrap; align-items:center;"><span><strong>Orçamento ${escapeHTML(o.numero)}:</strong> ${formatMoeda(o.total)} · Recebido ${formatMoeda(totalPagoOrc(o))}${faturaDaObra(obra) ? '' : ' (saldo cativo)'}</span><button type="button" class="btn-cancelar" style="padding:4px 10px;" onclick="abrirPagamentosOrcamento('${o.id}')">Pagamentos</button></div>`;
         }
 
-        /* ---- Orçamentos: dashboard de validados e recusados ---- */
-        let abaOrc = 'lista', anoOrc = new Date().getFullYear();
+        /* ---- Orçamentos: painel de gestão ---- */
+        let abaOrc = 'lista', anoOrc = new Date().getFullYear(), mesOrc = '';
+        const COR_ORC = { Validado: '#0e9f6e', Recusado: '#c4281c', 'Em Aberto': '#eda100' };
+        const ROT_ORC = { Validado: 'Validados', Recusado: 'Recusados', 'Em Aberto': 'Em aberto' };
         window.mudarAbaOrc = function(a) { abaOrc = a; TELAS_ESPECIAIS['Orçamentos'].render(document.getElementById('content-display')); };
         window.mudarAnoOrc = function(a) { anoOrc = Number(a); TELAS_ESPECIAIS['Orçamentos'].render(document.getElementById('content-display')); };
+        window.mudarMesOrc = function(m) { mesOrc = m; TELAS_ESPECIAIS['Orçamentos'].render(document.getElementById('content-display')); };
+        // Situação do dinheiro de um orçamento: depois de faturada a obra, manda a fatura
+        function contasOrc(o) {
+            const obra = (dadosCadastrados['Fichas de Serviço'] || []).find(f => f.orcamentoId === o.id);
+            const num = faturaDaObra(obra), fat = num ? (dadosCadastrados['Faturas'] || []).find(f => f.id === obra.faturaId) : null;
+            const recebido = fat ? (Number(fat.valorPago) || 0) : totalPagoOrc(o);
+            const total = fat ? (Number(fat.total) || 0) : (Number(o.total) || 0);
+            const falta = fat && fat.status === 'Pago' ? 0 : Math.max(0, Math.round((total - recebido) * 100) / 100);
+            return { obra, fat, total, recebido, falta, cativo: fat ? 0 : recebido };
+        }
+        const pctTxt = (n, d) => d ? (n / d * 100).toLocaleString('pt-PT', { maximumFractionDigits: 1 }) + '%' : '0%';
+        const somaOrc = l => l.reduce((t, o) => t + (Number(o.total) || 0), 0);
+        const diasDesde = iso => Math.max(0, Math.round((new Date(hojeISO()) - new Date(String(iso || hojeISO()).slice(0, 10))) / 86400000));
+        const barraProgresso = (v, t) => `<div style="height:6px; border-radius:4px; background:#e5e7eb; overflow:hidden; min-width:90px;"><div style="height:100%; width:${t > 0 ? Math.min(100, v / t * 100) : 0}%; background:${COR_ORC.Validado};"></div></div>`;
+        const kpiOrc = (titulo, valor, sub, cor) => `<div class="orc-kpi" style="border-top-color:${cor};"><div class="t">${titulo}</div><div class="v">${valor}</div><div class="s">${sub}</div></div>`;
+        const cartaoOrc = (titulo, corpo, classe = '') => `<section class="orc-card ${classe}"><h3>${titulo}</h3>${corpo}</section>`;
+        const tabelaOrc = (cab, linhas, vazio) => linhas.length ? `<div style="overflow-x:auto;"><table class="inner-table orc-tbl"><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr>${linhas.join('')}</table></div>` : `<p style="color:var(--text-muted); margin:0;">${vazio}</p>`;
+        function roscaOrc(grupos, total) {
+            let ini = 0; const r = 54, c = 2 * Math.PI * r;
+            const arcos = grupos.filter(g => g.lista.length).map(g => { const p = g.lista.length / total, folga = p < 1 ? 2 : 0;
+                const s = `<circle r="${r}" cx="70" cy="70" fill="none" stroke="${COR_ORC[g.estado]}" stroke-width="22" stroke-dasharray="${Math.max(0, p * c - folga)} ${c}" stroke-dashoffset="${-ini * c}" transform="rotate(-90 70 70)"><title>${ROT_ORC[g.estado]}: ${g.lista.length} (${pctTxt(g.lista.length, total)})</title></circle>`; ini += p; return s; }).join('');
+            return `<svg viewBox="0 0 140 140" width="160" height="160" role="img" aria-label="Percentagem de orçamentos por estado">${total ? arcos : `<circle r="${r}" cx="70" cy="70" fill="none" stroke="#e5e7eb" stroke-width="22"></circle>`}<text x="70" y="69" text-anchor="middle" style="font-size:22px; font-weight:800; fill:var(--text-dark);">${total}</text><text x="70" y="85" text-anchor="middle" style="font-size:10px; fill:var(--text-muted);">orçamento(s)</text></svg>`;
+        }
+        function evolucaoOrc(todos, ano) {
+            const meses = FIN_MESES.map((m, i) => { const l = todos.filter(o => finAnoDe(o.data) === ano && finMesDe(o.data) === i); return { m, total: l.length, partes: Object.keys(COR_ORC).map(e => ({ e, n: l.filter(o => estadoOrcamento(o) === e).length })) }; });
+            const max = Math.max(1, ...meses.map(x => x.total));
+            return `<div class="orc-meses">${meses.map(x => `<div class="orc-mes"><div class="orc-col"><span>${x.total || ''}</span>${x.partes.filter(p => p.n).map(p => `<i style="height:${p.n / max * 120}px; background:${COR_ORC[p.e]};" title="${x.m} ${ano} · ${ROT_ORC[p.e]}: ${p.n}"></i>`).join('')}</div><small>${x.m}</small></div>`).join('')}</div>
+                <div class="orc-leg">${Object.keys(COR_ORC).map(e => `<span><b style="background:${COR_ORC[e]};"></b>${ROT_ORC[e]}</span>`).join('')}</div>`;
+        }
         function dashboardOrcamentosHtml() {
             const todos = (dadosCadastrados['Orçamentos'] || []).filter(o => o.status !== 'Anulada');
             const anos = [...new Set([new Date().getFullYear(), ...todos.map(o => finAnoDe(o.data)).filter(Boolean)])].sort((a, b) => b - a);
-            const lista = todos.filter(o => !anoOrc || finAnoDe(o.data) === anoOrc);
-            const grupo = s => lista.filter(o => estadoOrcamento(o) === s);
-            const v = grupo('Validado'), r = grupo('Recusado'), a = grupo('Em Aberto');
-            const soma = l => l.reduce((t, o) => t + (Number(o.total) || 0), 0);
-            const pct = (n, d) => d ? (n / d * 100).toLocaleString('pt-PT', { maximumFractionDigits: 1 }) + '%' : '0%';
+            const lista = todos.filter(o => (!anoOrc || finAnoDe(o.data) === anoOrc) && (mesOrc === '' || finMesDe(o.data) === Number(mesOrc)));
+            const grupos = Object.keys(COR_ORC).map(estado => ({ estado, lista: lista.filter(o => estadoOrcamento(o) === estado) }));
+            const [v, r, a] = grupos.map(g => g.lista);
             const decididos = v.length + r.length;
-            const cartao = (t, l, cor) => `<div class="view-card" style="flex:1; min-width:200px; padding:16px 18px; text-align:left; border-left:4px solid ${cor};"><div style="font-size:.75rem; text-transform:uppercase; color:var(--text-muted);">${t}</div><div style="font-size:1.8rem; font-weight:800;">${pct(l.length, lista.length)}</div><div style="font-size:.85rem; color:var(--text-muted);">${l.length} orçamento(s) · ${formatMoeda(soma(l))}</div></div>`;
-            const barra = (l, cor) => lista.length && l.length ? `<div style="width:${l.length / lista.length * 100}%; background:${cor};"></div>` : '';
-            return `<div style="padding:14px 16px;"><select class="form-control" style="max-width:180px;" onchange="mudarAnoOrc(this.value)"><option value="0">Todos os anos</option>${anos.map(x => `<option value="${x}" ${x === anoOrc ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
-                <div style="display:flex; gap:12px; flex-wrap:wrap; padding:0 16px;">${cartao('Validados', v, '#15803d')}${cartao('Recusados', r, '#ef4444')}${cartao('Em aberto', a, '#F5A623')}</div>
-                <div style="padding:18px 16px;"><div style="display:flex; height:22px; border-radius:6px; overflow:hidden; background:#e5e7eb;">${barra(v, '#15803d')}${barra(r, '#ef4444')}${barra(a, '#F5A623')}</div>
-                <p style="margin-top:14px;">Dos ${decididos} orçamento(s) já decididos: <strong style="color:#15803d;">${pct(v.length, decididos)} validados</strong> e <strong style="color:var(--danger);">${pct(r.length, decididos)} recusados</strong>.</p></div>`;
+            // Dinheiro e pendentes de decisão: situação atual de todos os anos, para nada ficar escondido pelo filtro
+            const validados = todos.filter(o => estadoOrcamento(o) === 'Validado').map(o => ({ o, c: contasOrc(o) }));
+            const soma = k => validados.reduce((t, x) => t + x.c[k], 0);
+            const abertos = todos.filter(o => o.status === 'Em Aberto').sort((x, y) => (x.data || '').localeCompare(y.data || ''));
+
+            const filtros = `<div style="display:flex; gap:10px; flex-wrap:wrap;"><select class="form-control" style="width:170px;" aria-label="Ano" onchange="mudarAnoOrc(this.value)"><option value="0">Todos os anos</option>${anos.map(x => `<option value="${x}" ${x === anoOrc ? 'selected' : ''}>${x}</option>`).join('')}</select>
+                <select class="form-control" style="width:170px;" aria-label="Mês" onchange="mudarMesOrc(this.value)"><option value="">Todos os meses</option>${FIN_MESES.map((m, i) => `<option value="${i}" ${String(mesOrc) === String(i) ? 'selected' : ''}>${m}</option>`).join('')}</select></div>`;
+            const kpis = `<div class="orc-kpis">
+                ${kpiOrc('Total orçamentado', formatMoeda(somaOrc(lista)), `${lista.length} orçamento(s)`, '#0e131b')}
+                ${kpiOrc('Taxa de aprovação', pctTxt(v.length, decididos), `${v.length} de ${decididos} decidido(s)`, COR_ORC.Validado)}
+                ${kpiOrc('Valor validado', formatMoeda(somaOrc(v)), `${v.length} orçamento(s)`, COR_ORC.Validado)}
+                ${kpiOrc('Valor recusado', formatMoeda(somaOrc(r)), `${r.length} orçamento(s)`, COR_ORC.Recusado)}
+                ${kpiOrc('A aguardar decisão', formatMoeda(somaOrc(a)), `${a.length} orçamento(s)`, COR_ORC['Em Aberto'])}</div>`;
+
+            const percentagens = `<div style="display:flex; gap:22px; align-items:center; flex-wrap:wrap;">${roscaOrc(grupos, lista.length)}<div style="flex:1; min-width:230px;">${tabelaOrc(['Estado', 'Qtd.', '%', 'Valor'], grupos.map(g => `<tr><td><span style="white-space:nowrap;"><b class="orc-ponto" style="background:${COR_ORC[g.estado]};"></b>${ROT_ORC[g.estado]}</span></td><td>${g.lista.length}</td><td><strong>${pctTxt(g.lista.length, lista.length)}</strong></td><td style="white-space:nowrap;">${formatMoeda(somaOrc(g.lista))}</td></tr>`), '')}</div></div>`;
+
+            const dinheiro = `<div class="orc-dinheiro">
+                <div><small>Recebido dos clientes</small><strong>${formatMoeda(soma('recebido'))}</strong></div>
+                <div><small>Do qual cativo (obras por concluir)</small><strong style="color:var(--primary-ink, #7a4b00);">${formatMoeda(soma('cativo'))}</strong></div>
+                <div><small>Por receber</small><strong>${formatMoeda(soma('falta'))}</strong></div></div>
+                <div style="margin-top:12px;">${barraProgresso(soma('recebido'), soma('recebido') + soma('falta'))}<p style="margin:6px 0 0; font-size:.82rem; color:var(--text-muted);">${pctTxt(soma('recebido'), soma('recebido') + soma('falta'))} do valor validado já recebido</p></div>`;
+
+            const pendentes = tabelaOrc(['Orçamento', 'Cliente / Obra', 'Valor', 'À espera', 'Decisão'], abertos.map(o => { const d = diasDesde(o.data); return `<tr><td><strong>${escapeHTML(o.numero)}</strong></td><td>${escapeHTML(o.clienteNome || '-')}<div class="orc-sub">${escapeHTML(o.obraTexto || '')}</div></td><td>${formatMoeda(o.total)}</td><td><span class="badge ${d > 30 ? 'badge-danger' : (d > 15 ? 'badge-warning' : 'badge-muted')}">${d} dia(s)</span></td><td style="white-space:nowrap;"><button type="button" class="btn-salvar orc-btn" onclick="validarOrcamento('${o.id}')">Validar</button> <button type="button" class="btn-cancelar orc-btn" onclick="recusarOrcamento('${o.id}')">Recusar</button></td></tr>`; }), 'Não há orçamentos à espera de decisão.');
+
+            const obras = tabelaOrc(['Obra', 'Cliente', 'Estado da obra', 'Valor', 'Recebido', 'Por receber', ''], [...validados].sort((x, y) => (!!x.c.fat - !!y.c.fat) || (y.c.falta - x.c.falta)).map(({ o, c }) => `<tr><td><strong>${escapeHTML(c.obra?.numero || '—')}</strong><div class="orc-sub">${escapeHTML(o.numero)} · ${escapeHTML(o.obraTexto || c.obra?.descricao || '')}</div></td><td>${escapeHTML(o.clienteNome || '-')}</td><td>${c.fat ? `<span class="badge badge-success">Concluída</span><div class="orc-sub">${escapeHTML(c.fat.numero)}</div>` : '<span class="badge badge-warning">Em curso</span>'}</td><td>${formatMoeda(c.total)}</td><td>${formatMoeda(c.recebido)}${barraProgresso(c.recebido, c.total)}</td><td>${c.falta > 0 ? formatMoeda(c.falta) : '<span class="badge badge-success">Liquidado</span>'}</td><td><button type="button" class="btn-cancelar orc-btn" onclick="abrirPagamentosOrcamento('${o.id}')">Pagamentos</button></td></tr>`), 'Ainda não há orçamentos validados.');
+
+            const porCliente = {};
+            lista.forEach(o => (porCliente[o.clienteId || o.clienteNome] = porCliente[o.clienteId || o.clienteNome] || { nome: o.clienteNome || '-', l: [] }).l.push(o));
+            const clientes = tabelaOrc(['Cliente', 'Orçamentos', 'Validados', 'Recusados', 'Aprovação', 'Valor validado'], Object.values(porCliente).map(c => { const cv = c.l.filter(o => estadoOrcamento(o) === 'Validado'), cr = c.l.filter(o => o.status === 'Recusado'); return { c, cv, cr, valor: somaOrc(cv) }; }).sort((x, y) => y.valor - x.valor).map(x => `<tr><td>${escapeHTML(x.c.nome)}</td><td>${x.c.l.length}</td><td>${x.cv.length}</td><td>${x.cr.length}</td><td>${x.cv.length + x.cr.length ? pctTxt(x.cv.length, x.cv.length + x.cr.length) : '—'}</td><td>${formatMoeda(x.valor)}</td></tr>`), 'Sem orçamentos no período escolhido.');
+
+            const anoGraf = anoOrc || new Date().getFullYear();
+            return `<div class="orc-dash">${filtros}${kpis}
+                <div class="orc-grid">${cartaoOrc('Validados e recusados', percentagens)}${cartaoOrc(`Evolução mensal — ${anoGraf}`, evolucaoOrc(todos, anoGraf))}</div>
+                ${cartaoOrc(`A aguardar decisão (${abertos.length})`, pendentes)}
+                ${cartaoOrc('Dinheiro dos orçamentos validados', dinheiro)}
+                ${cartaoOrc('Obras e pagamentos', obras)}
+                ${cartaoOrc('Aprovação por cliente', clientes)}</div>`;
         }
+        function estadoListaOrcHtml(o) {
+            if (o.status === 'Em Aberto') return `<div class="orc-sub">há ${diasDesde(o.data)} dia(s)</div>`;
+            if (estadoOrcamento(o) !== 'Validado') return '';
+            const c = contasOrc(o);
+            return `<div class="orc-sub">${c.obra?.numero ? escapeHTML(c.obra.numero) + ' · ' : ''}${c.fat ? 'obra concluída' : 'obra em curso'}</div><div style="margin:3px 0;">${barraProgresso(c.recebido, c.total)}</div><div class="orc-sub">Recebido ${formatMoeda(c.recebido)}</div>`;
+        }
+        // Resumo no topo da lista de orçamentos
+        function resumoListaOrcHtml() {
+            const todos = (dadosCadastrados['Orçamentos'] || []).filter(o => o.status !== 'Anulada');
+            const g = e => todos.filter(o => estadoOrcamento(o) === e);
+            const cativo = g('Validado').reduce((t, o) => t + contasOrc(o).cativo, 0);
+            return `<div class="orc-kpis" style="padding:14px 16px 2px;">${Object.keys(COR_ORC).map(e => kpiOrc(ROT_ORC[e], String(g(e).length), formatMoeda(somaOrc(g(e))), COR_ORC[e])).join('')}${kpiOrc('Saldo cativo', formatMoeda(cativo), 'recebido de obras por concluir', '#0e131b')}</div>`;
+        }
+        document.head.insertAdjacentHTML('beforeend', `<style>
+            .orc-dash { padding:16px; display:flex; flex-direction:column; gap:14px; background:var(--bg-main); }
+            .orc-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+            .orc-kpi, .orc-card { background:#fff; border:1px solid var(--border); border-radius:10px; min-width:0; }
+            .orc-kpi { border-top:3px solid; padding:12px 14px; }
+            .orc-kpi .t { font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); }
+            .orc-kpi .v { font-size:1.4rem; font-weight:800; color:var(--text-dark); margin:4px 0 2px; }
+            .orc-kpi .s, .orc-sub { font-size:.78rem; color:var(--text-muted); }
+            .orc-card { padding:16px 18px; }
+            .orc-card h3 { margin:0 0 12px; font-size:.95rem; }
+            .orc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:14px; }
+            .orc-tbl { width:100%; }
+            .orc-btn { padding:5px 10px; font-size:.78rem; display:inline-block; }
+            .orc-ponto, .orc-leg b { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
+            .orc-meses { display:grid; grid-template-columns:repeat(12,1fr); gap:6px; align-items:end; border-bottom:1px solid var(--border); }
+            .orc-mes { text-align:center; font-size:.72rem; color:var(--text-muted); }
+            .orc-col { height:142px; display:flex; flex-direction:column-reverse; align-items:center; gap:2px; }
+            .orc-col span { order:2; font-weight:700; color:var(--text-dark); }
+            .orc-col i { display:block; width:min(22px,100%); flex:none; border-radius:3px; }
+            .orc-leg { display:flex; gap:16px; flex-wrap:wrap; margin-top:10px; font-size:.8rem; color:var(--text-muted); }
+            .orc-dinheiro { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+            .orc-dinheiro small { display:block; color:var(--text-muted); }
+            .orc-dinheiro strong { font-size:1.3rem; }
+            @media (max-width:700px) { .orc-grid { grid-template-columns:1fr; } .orc-meses { gap:2px; } }
+        </style>`);
         { const tela = TELAS_ESPECIAIS['Orçamentos'], base = tela.render;
-          tela.dependeDe = [...tela.dependeDe, 'Fichas de Serviço'];
+          tela.dependeDe = [...tela.dependeDe, 'Fichas de Serviço', 'Faturas'];
           tela.render = function(display) {
               const abas = `<div class="abas"><button type="button" class="${abaOrc === 'lista' ? 'on' : ''}" onclick="mudarAbaOrc('lista')">Orçamentos</button><button type="button" class="${abaOrc === 'dash' ? 'on' : ''}" onclick="mudarAbaOrc('dash')">Dashboard</button></div>`;
-              if (abaOrc === 'lista') { base(display); display.insertAdjacentHTML('afterbegin', abas); if (document.activeElement && document.activeElement.id === 'pesq-docs') manterFoco('pesq-docs'); return; }
+              if (abaOrc === 'lista') {
+                  const focado = document.activeElement && document.activeElement.id === 'pesq-docs';
+                  base(display); display.insertAdjacentHTML('afterbegin', abas + ((dadosCadastrados['Orçamentos'] || []).length ? resumoListaOrcHtml() : ''));
+                  if (focado) manterFoco('pesq-docs');
+                  return;
+              }
               display.style.textAlign = 'left'; display.style.padding = '0';
               display.innerHTML = abas + dashboardOrcamentosHtml();
           };
