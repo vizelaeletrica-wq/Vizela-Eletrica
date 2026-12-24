@@ -729,7 +729,27 @@
         .dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.dash-kpi{background:#fff;border:1px solid #e8ebef;border-radius:12px;padding:16px 17px;box-shadow:0 2px 10px rgba(17,24,39,.035)}.dash-kpi-label{font-size:.76rem;color:#687386;font-weight:600}.dash-kpi-value{font-size:1.35rem;font-weight:800;margin:8px 0 4px;color:#172033}.dash-kpi-sub{font-size:.7rem;color:#9aa3b1}.dash-pos{color:#15803d!important}.dash-warn{color:#b45309!important}
         .dash-grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-bottom:16px}.dash-panel{background:#fff;border:1px solid #e8ebef;border-radius:12px;padding:17px;box-shadow:0 2px 10px rgba(17,24,39,.035);min-width:0}.dash-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.dash-panel-head h3{margin:0;font-size:.95rem}.dash-panel-head span{display:block;color:#9aa3b1;font-size:.72rem;margin-top:4px}.dash-link{border:0;background:none;color:#a46d00;font-size:.75rem;font-weight:700;cursor:pointer;padding:3px}.dash-chart{height:164px;display:flex;align-items:flex-end;gap:16px;padding:8px 6px 0;border-bottom:1px solid #edf0f3}.dash-barra-col{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.dash-barra{width:min(34px,65%);min-height:4px;background:linear-gradient(180deg,#f6ba4b,#e79a20);border-radius:6px 6px 2px 2px}.dash-barra-valor{font-size:.62rem;color:#8b95a3;white-space:nowrap}.dash-barra-legenda{font-size:.7rem;color:#7a8493}.dash-alertas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dash-alertas button{border:1px solid #edf0f3;background:#fafbfc;border-radius:9px;padding:12px;text-align:left;cursor:pointer;transition:.15s}.dash-alertas button:hover{border-color:#f0b43c;background:#fffaf0}.dash-alertas strong{display:block;font-size:1.2rem;color:#172033}.dash-alertas span{display:block;color:#768194;font-size:.7rem;margin-top:3px}.dash-table-wrap{overflow:auto}.dash-table{width:100%;border-collapse:collapse;font-size:.76rem}.dash-table th{color:#9aa3b1;font-size:.67rem;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:6px 4px;border-bottom:1px solid #edf0f3}.dash-table td{padding:9px 4px;border-bottom:1px solid #f0f2f5;color:#374151}.dash-table .r,.dash-num{text-align:right}.dash-evento{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f0f2f5;cursor:pointer}.dash-evento:last-child{border-bottom:0}.dash-evento-data{min-width:82px;color:#a46d00;font-size:.72rem;font-weight:700}.dash-evento strong{display:block;font-size:.78rem}.dash-evento span{display:block;color:#8b95a3;font-size:.7rem;margin-top:3px}.dash-vazio{padding:18px 4px;color:#9aa3b1;font-size:.76rem}.dash-footer{display:flex;gap:22px;flex-wrap:wrap;color:#8993a2;font-size:.74rem;padding:4px 2px}.dash-footer strong{color:#303b4d;font-size:.9rem;margin-right:3px}
         @media(max-width:900px){.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-grid-2{grid-template-columns:1fr}.dash-wrap{padding:20px 16px 30px}}
-</style>
+
+        /* ===== Correções finais — compatibilidade VERSÃOREVISADA ===== */
+        #modal-cadastro:has(#busca-artigo-bundle) .modal-body { overflow-x: hidden !important; }
+        #modal-cadastro:has(#busca-artigo-bundle) #dynamic-fields { display: block !important; }
+        #modal-cadastro:has(#busca-artigo-bundle) #dynamic-fields > .form-group { max-width: 100%; }
+        #modal-cadastro:has(#busca-artigo-bundle) #select-artigo-bundle { min-width: 0 !important; }
+        #bundle-smart-results, #devolucao-resultados-visuais { display: grid; gap: 6px; margin: 7px 0 8px; max-height: 220px; overflow-y: auto; }
+        .smart-result { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+        .smart-result:hover, .smart-result:focus-visible { border-color: var(--primary); background: var(--primary-tint); }
+        .smart-result strong { color: var(--primary-ink); font-size: .82rem; }
+        .smart-result span { color: var(--text-muted); font-size: .78rem; }
+        .smart-empty { padding: 10px; border: 1px dashed var(--border-strong); border-radius: 8px; color: var(--text-muted); font-size: .8rem; text-align: center; }
+        #devolucao-subtotal-dinamico { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 8px; background: #fff; color: var(--text-dark); font-size: .88rem; line-height: 1.65; }
+        #devolucao-subtotal-dinamico .subtotal-desconto { color: var(--primary-ink); }
+        #devolucao-subtotal-dinamico .subtotal-total { margin-top: 3px; font-size: 1rem; font-weight: 800; }
+        .compat-tabs { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 14px 16px 4px; padding: 4px; border-radius: 10px; background: #eef0f3; overflow-x: auto; }
+        .compat-tabs button { border: 0; border-radius: 7px; padding: 8px 15px; background: transparent; color: var(--text-muted); cursor: pointer; font: inherit; font-size: .86rem; font-weight: 600; white-space: nowrap; }
+        .compat-tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(14,19,27,.12); }
+        @media (max-width: 768px) { .compat-tabs { width: calc(100% - 32px); } .compat-tabs button { flex: 1; padding: 8px 9px; } }
+
+    </style>
 </head>
 <body>
 
@@ -2412,7 +2432,7 @@
                     [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                         html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)">
                             <td>${escapeHTML(item.numero)}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}<div style="font-size:.75rem;color:var(--text-muted);">${escapeHTML([...new Set((item.itens || []).map(i => i.descricao).filter(Boolean))].join(', ') || '')}</div></td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(item.status)}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
-                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.recusarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); ${cfg.recusarFn}('${item.id}')" title="Marcar como recusado"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
+                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Recusar fatura pró-forma (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"></path><path d="M7 7l10 10M17 7L7 17" opacity=".35"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar orçamento / pré-visualização"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.recusarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); ${cfg.recusarFn}('${item.id}')" title="Marcar como recusado"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
                         </tr>
                         <tr id="det-${item.id}" class="details-row"><td colspan="${(cfg.exigeCliente ? 7 : 6) + (cfg.materialRotulo ? 1 : 0)}" style="padding:10px 20px;">${detalheItensHtml(item)}${anexoPagamentosHtml(item)}</td></tr>`;
                     });
@@ -2777,7 +2797,7 @@
                     <div class="form-group" style="flex:1; min-width:130px;"><label for="hs-preco">Preço por hora (€)</label><input type="number" id="hs-preco" class="form-control" min="0" step="0.01" value="${item ? (item.precoHora || 0) : 0}"></div>
                 </div>
                 <p style="font-size:.78rem; color:var(--text-muted); margin:-4px 0 8px;">Para a folha de obra vai a soma das horas normais + extra.</p>
-                <div class="form-group"><label for="hs-desc">Descrição</label><input type="text" id="hs-desc" class="form-control" placeholder="Ex: Instalação de quadro" value="${item ? escapeHTML(item.descricao || '') : ''}"></div>`;
+                <div class="form-group"><label for="hs-desc">Registo / descrição do serviço</label><input type="text" id="hs-desc" class="form-control" placeholder="Ex: Instalação de quadro" value="${item ? escapeHTML(item.descricao || '') : ''}"></div>`;
             document.getElementById('modal-titulo').innerText = item ? 'Editar Horas de Serviço' : 'Novas Horas de Serviço';
             document.getElementById('btn-guardar-texto').innerText = item ? 'Atualizar' : 'Guardar';
             abrirModal('560px');
@@ -3881,10 +3901,10 @@ tbody tr:nth-child(even){background:#fafafa}
             const linhaEmp3 = `${escapeHTML(emp.telefone || '')}${emp.email ? (emp.telefone ? ' · ' : '') + escapeHTML(emp.email) : ''}`;
             const html = `<!DOCTYPE html><html lang="pt-PT"><head><meta charset="UTF-8"><title>Saídas de Inventário</title>
 <style>
-@page{size:A4 landscape;margin:12mm}
+@page{size:A4 landscape;margin:8mm}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
 body{background:#e5e7eb;color:#111827;padding:24px}
-.page{background:#fff;max-width:1100px;margin:0 auto;padding:40px 44px;box-shadow:0 10px 30px rgba(0,0,0,.12);border-radius:6px}
+.page{background:#fff;max-width:1100px;margin:0 auto;padding:24px 28px;box-shadow:0 10px 30px rgba(0,0,0,.12);border-radius:6px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #F5A623;padding-bottom:20px}
 .brand{display:flex;gap:14px;align-items:center}
 .brand img{width:62px;height:62px;object-fit:contain}
@@ -3899,7 +3919,7 @@ body{background:#e5e7eb;color:#111827;padding:24px}
 table{width:100%;border-collapse:collapse}
 thead th{background:#1a1a1a;color:#fff;font-size:.68rem;text-transform:uppercase;letter-spacing:.8px;padding:10px;text-align:left}
 thead th.r,td.r{text-align:right}
-td{padding:9px 10px;border-bottom:1px solid #e5e7eb;font-size:.82rem}
+td{padding:6px 7px;border-bottom:1px solid #e5e7eb;font-size:.74rem}
 tbody tr:nth-child(even){background:#fafafa}
 tr{page-break-inside:avoid}thead{display:table-header-group}
 .tag{display:inline-block;background:#fff4e0;color:#9a5b00;border-radius:999px;padding:2px 10px;font-size:.72rem;font-weight:600;white-space:nowrap}
@@ -6745,6 +6765,142 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         }
 
         document.addEventListener('DOMContentLoaded', () => { renderDropdownStructure(); });
+
+/* Camada de compatibilidade — Correções finais para teste final */
+(function () {
+    const esc = (v) => typeof escapeHTML === 'function' ? escapeHTML(v == null ? '' : String(v)) : String(v == null ? '' : v);
+    const norm = (v) => typeof normTxt === 'function' ? normTxt(v) : String(v || '').toLowerCase();
+    const money = (v) => typeof formatMoeda === 'function' ? formatMoeda(Number(v) || 0) : `${(Number(v) || 0).toFixed(2)} €`;
+
+    /* Artigos fabricados: resultados visuais e escolha explícita antes de adicionar */
+    const bundleBase = window.filtrarSelectBundle;
+    window.filtrarSelectBundle = function (valor) {
+        const sel = document.getElementById('select-artigo-bundle');
+        if (!sel) return;
+        const termo = norm(valor).trim();
+        const todos = dadosCadastrados['Artigos'] || [];
+        const lista = termo ? todos.filter(a => norm(`${a.codigo || ''} ${a.descricao || ''} ${a.categoria || ''}`).includes(termo)) : todos;
+        sel.innerHTML = `<option value="">${termo ? `${lista.length} resultado(s) — selecione na lista` : 'Buscar pelo Código ou Descrição...'}</option>` + lista.map(a => `<option value="${esc(a.id)}">${esc(textoArtigo(a))}</option>`).join('');
+        let painel = document.getElementById('bundle-smart-results');
+        if (!painel) {
+            const input = document.getElementById('busca-artigo-bundle');
+            painel = document.createElement('div'); painel.id = 'bundle-smart-results';
+            if (input) input.parentElement.insertBefore(painel, sel);
+        }
+        painel.innerHTML = termo ? (lista.length ? lista.map(a => `<button type="button" class="smart-result" onclick="selecionarResultadoBundle('${esc(a.id)}')"><strong>${esc(a.codigo || '')}</strong><span>${esc(a.descricao || a.categoria || '')}</span></button>`).join('') : '<div class="smart-empty">Nenhum artigo encontrado.</div>') : '';
+        if (lista.length === 1 && termo) { sel.value = lista[0].id; window.mostrarPrecosBundle(lista[0].id); }
+        else { const area = document.getElementById('area-precos-bundle'); if (area) area.innerHTML = ''; }
+    };
+    window.selecionarResultadoBundle = function (id) {
+        const sel = document.getElementById('select-artigo-bundle');
+        const input = document.getElementById('busca-artigo-bundle');
+        if (!sel) return;
+        sel.value = id; if (input) input.value = '';
+        const p = document.getElementById('bundle-smart-results'); if (p) p.innerHTML = '';
+        window.mostrarPrecosBundle(id);
+    };
+
+    /* Subtotal em tempo real nas notas/devoluções */
+    const selecionarBase = window.selecionarDocumentoDevolucao;
+    function atualizarSubtotalDevolucao() {
+        const area = document.getElementById('devolucao-itens-area');
+        if (!area) return;
+        let subtotal = 0;
+        area.querySelectorAll('input[id^="devolver-qtd-"]').forEach((el, i) => {
+            const qtd = Number(el.value) || 0;
+            const linha = devolucaoContextoTemp && devolucaoContextoTemp.linhas[i];
+            if (linha) subtotal += qtd * (Number(linha.precoUnit) || 0) * (1 - (Number(linha.desconto) || 0) / 100);
+        });
+        const descEl = document.getElementById('devolucao-desconto');
+        const desc = Math.min(100, Math.max(0, Number(descEl && descEl.value) || 0));
+        const valor = subtotal * (1 - desc / 100);
+        let box = document.getElementById('devolucao-subtotal-dinamico');
+        if (!box) { box = document.createElement('div'); box.id = 'devolucao-subtotal-dinamico'; area.appendChild(box); }
+        box.innerHTML = `<div>Subtotal dos artigos: <strong>${money(subtotal)}</strong></div>${desc ? `<div class="subtotal-desconto">Desconto (${desc.toLocaleString('pt-PT')}%): − ${money(subtotal * desc / 100)}</div>` : ''}<div class="subtotal-total">Total a emitir: ${money(valor)}</div>`;
+    }
+    window.selecionarDocumentoDevolucao = function (valor, chave) {
+        selecionarBase(valor, chave);
+        const area = document.getElementById('devolucao-itens-area');
+        if (!area) return;
+        area.addEventListener('input', atualizarSubtotalDevolucao, { once: true });
+        area.addEventListener('change', atualizarSubtotalDevolucao, { once: true });
+        area.querySelectorAll('input').forEach(el => { el.addEventListener('input', atualizarSubtotalDevolucao); el.addEventListener('change', atualizarSubtotalDevolucao); });
+        atualizarSubtotalDevolucao();
+    };
+
+    /* Pesquisa inteligente com resultados clicáveis nas notas/devoluções */
+    const filtrarBase = window.filtrarDocumentosDevolucao;
+    window.filtrarDocumentosDevolucao = function (chave, termo) {
+        const sel = document.getElementById('devolucao-doc-origem');
+        const wrap = document.getElementById('devolucao-pesquisa-wrap');
+        if (!sel) return;
+        const t = norm(termo).trim();
+        const lista = (opcoesDevolucaoPesquisa[chave] || []).filter(o => !t || norm(o.label).includes(t));
+        let painel = document.getElementById('devolucao-resultados-visuais');
+        if (!painel) { painel = document.createElement('div'); painel.id = 'devolucao-resultados-visuais'; if (wrap) wrap.appendChild(painel); }
+        if (!t) { sel.style.display = ''; painel.innerHTML = ''; return; }
+        sel.style.display = 'none';
+        painel.innerHTML = lista.length ? lista.map(o => `<button type="button" class="smart-result" onclick="selecionarResultadoDevolucao('${esc(o.value)}','${esc(chave)}')"><strong>${esc(o.label.split(' - ')[0])}</strong><span>${esc(o.label.substring(o.label.indexOf(' - ') + 3))}</span></button>`).join('') : '<div class="smart-empty">Nenhum documento encontrado.</div>';
+    };
+    window.selecionarResultadoDevolucao = function (valor, chave) {
+        const sel = document.getElementById('devolucao-doc-origem');
+        const input = document.getElementById('devolucao-pesquisa');
+        if (sel) { sel.style.display = ''; sel.value = valor; window.selecionarDocumentoDevolucao(valor, chave); }
+        if (input) input.value = '';
+        const p = document.getElementById('devolucao-resultados-visuais'); if (p) p.innerHTML = '';
+    };
+
+    /* Abas de Horas: uma visão por vez */
+    const hsBase = TELAS_ESPECIAIS['Horas de Serviço'].render;
+    let hsAba = 'controlo';
+    window.mudarAbaHorasCompat = function (aba) { hsAba = aba; TELAS_ESPECIAIS['Horas de Serviço'].render(document.getElementById('content-display')); };
+    TELAS_ESPECIAIS['Horas de Serviço'].render = function (display) {
+        hsBase(display);
+        const filhos = [...display.children];
+        const h1 = filhos.findIndex(x => (x.textContent || '').trim().startsWith('Controlo de horas'));
+        const h2 = filhos.findIndex(x => (x.textContent || '').trim() === 'Registos de horas');
+        if (h1 < 0 || h2 < 0) return;
+        const tab = document.createElement('div'); tab.className = 'compat-tabs'; tab.innerHTML = `<button class="${hsAba === 'controlo' ? 'active' : ''}" onclick="mudarAbaHorasCompat('controlo')">Controlo de horas</button><button class="${hsAba === 'registos' ? 'active' : ''}" onclick="mudarAbaHorasCompat('registos')">Registos de horas</button>`;
+        display.insertBefore(tab, display.firstChild);
+        const controlo = [filhos[h1], filhos[h1 + 1]]; const registos = [filhos[h2], filhos[h2 + 1]];
+        controlo.forEach(x => { if (x) x.style.display = hsAba === 'controlo' ? '' : 'none'; });
+        registos.forEach(x => { if (x) x.style.display = hsAba === 'registos' ? '' : 'none'; });
+    };
+
+    /* Abas de controlo e movimentos de stock */
+    const stockBase = TELAS_ESPECIAIS['Controlo de stocks'].render;
+    let stockAba = 'controlo';
+    window.mudarAbaStockCompat = function (aba) { stockAba = aba; TELAS_ESPECIAIS['Controlo de stocks'].render(document.getElementById('content-display')); };
+    TELAS_ESPECIAIS['Controlo de stocks'].render = function (display) {
+        stockBase(display);
+        const movHead = [...display.children].find(x => (x.textContent || '').includes('Registo de movimentos'));
+        if (!movHead) return;
+        const movTable = movHead.nextElementSibling;
+        const before = [...display.children].filter(x => x !== movHead && x !== movTable);
+        const tab = document.createElement('div'); tab.className = 'compat-tabs'; tab.innerHTML = `<button class="${stockAba === 'controlo' ? 'active' : ''}" onclick="mudarAbaStockCompat('controlo')">Controlo de stock</button><button class="${stockAba === 'movimentos' ? 'active' : ''}" onclick="mudarAbaStockCompat('movimentos')">Movimentos</button>`;
+        display.insertBefore(tab, display.firstChild);
+        before.forEach(x => x.style.display = stockAba === 'controlo' ? '' : 'none');
+        movHead.style.display = stockAba === 'movimentos' ? '' : 'none'; if (movTable) movTable.style.display = stockAba === 'movimentos' ? '' : 'none';
+    };
+
+    /* Entrada de inventário: exportar modelo pronto para importação */
+    window.exportarModeloEntradaInventario = function () {
+        const csv = '\ufeffcodigo,quantidade,armazem\nARTIGO-001,1,Armazém 1\n';
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `modelo_entrada_inventario_${hojeISO()}.csv`; a.click();
+    };
+    const entBase = TELAS_ESPECIAIS['Entrada de Inventário'].render;
+    TELAS_ESPECIAIS['Entrada de Inventário'].render = function (display) {
+        entBase(display);
+        definirAcoesCabecalho([{ rot: 'Importar', titulo: 'Importar CSV de entradas', onclick: "document.getElementById('input-csv-entrada')?.click()", icone: 'upload' }, { rot: 'Exportar modelo', titulo: 'Descarregar modelo CSV', onclick: 'exportarModeloEntradaInventario()', icone: 'excel' }, { rot: 'Imprimir', titulo: 'Imprimir entradas', onclick: 'imprimirEntradasInventario()', icone: 'print' }]);
+        const btn = [...display.querySelectorAll('button')].find(b => (b.textContent || '').includes('Entrada manual'));
+        if (btn) { btn.classList.add('btn-cancelar'); btn.style.fontSize = '.78rem'; btn.style.padding = '6px 10px'; }
+    };
+
+    /* Descrição mais clara da ação de orçamento e símbolo distinto de recusa */
+    const html = document.documentElement.innerHTML;
+    // Mantido como marcador para o pós-processamento abaixo quando o script é inserido antes do fechamento.
+})();
+
     </script>
 </body>
 </html>
