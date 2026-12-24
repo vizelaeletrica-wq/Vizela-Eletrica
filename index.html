@@ -704,7 +704,25 @@
         #modal-cadastro #dynamic-fields > * { min-width: 0; }
         #modal-cadastro #dynamic-fields > h3, #modal-cadastro #dynamic-fields > p, #modal-cadastro #dynamic-fields > table,
         #modal-cadastro #dynamic-fields > div[style*="display:flex"], #modal-cadastro #dynamic-fields > div[style*="display: flex"],
-        #modal-cadastro #dynamic-fields > .cad-doc, #modal-cadastro #dynamic-fields > .form-full, #modal-cadastro #dynamic-fields > #devolucao-itens-area, #modal-cadastro #dynamic-fields > #devolucao-pesquisa-wrap { grid-column: 1 / -1; }
+        #modal-cadastro #dynamic-fields > .cad-doc, #modal-cadastro #dynamic-fields > .form-full, #modal-cadastro #dynamic-fields > #devolucao-resultados, #modal-cadastro #dynamic-fields > #devolucao-itens-area, #modal-cadastro #dynamic-fields > #devolucao-pesquisa-wrap { grid-column: 1 / -1; }
+        /* abas dentro da mesma tela */
+        .abas { display:flex; gap:8px; padding:12px 16px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+        .abas button { border:1px solid var(--border); background:#fff; border-radius:8px; padding:9px 18px; font-weight:700; cursor:pointer; color:var(--text-muted); }
+        .abas button.on { background:var(--primary); border-color:var(--primary); color:var(--text-on-primary); }
+        /* conjunto: lista à esquerda, escolhidos à direita (alturas fixas) */
+        .conj-topo { display:grid; grid-template-columns:160px 1fr 220px; gap:10px; }
+        .conj-corpo { display:grid; grid-template-columns:340px minmax(0,1fr); gap:14px; }
+        .conj-rolo { height:330px; overflow-y:auto; overflow-x:hidden; border:1px solid var(--border-strong); border-radius:8px; background:#fff; }
+        .conj-item { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--border); background:#fff; padding:8px 10px; cursor:pointer; font-size:.83rem; }
+        .conj-item:hover, .conj-item:focus { background:#fff7e8; }
+        .conj-item small { display:flex; justify-content:space-between; gap:8px; color:var(--text-muted); }
+        #modal-cadastro .conj-rolo .inner-table, #modal-cadastro #devolucao-itens-area .inner-table { min-width:0; margin:0; }
+        #modal-cadastro .conj-rolo .inner-table th, #modal-cadastro .conj-rolo .inner-table td { padding:6px 8px; }
+        .dev-resultados { max-height:240px; overflow-y:auto; margin-bottom:10px; }
+        .dev-resumo { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-top:12px; }
+        .dev-totais { min-width:260px; background:#fff; border:1px solid var(--border-strong); border-radius:8px; padding:10px 14px; }
+        .dev-totais div { display:flex; justify-content:space-between; gap:24px; padding:2px 0; }
+        @media (max-width:900px) { .conj-topo, .conj-corpo { grid-template-columns:1fr; } }
         /* quadros (como "fieldset" com legenda) */
         #modal-cadastro .cad-doc { grid-template-columns: 310px minmax(0, 1fr); }
         #modal-cadastro .cad-doc .sel-grid, #modal-cadastro .cad-doc .inner-table { min-width: 0; }
@@ -729,27 +747,7 @@
         .dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.dash-kpi{background:#fff;border:1px solid #e8ebef;border-radius:12px;padding:16px 17px;box-shadow:0 2px 10px rgba(17,24,39,.035)}.dash-kpi-label{font-size:.76rem;color:#687386;font-weight:600}.dash-kpi-value{font-size:1.35rem;font-weight:800;margin:8px 0 4px;color:#172033}.dash-kpi-sub{font-size:.7rem;color:#9aa3b1}.dash-pos{color:#15803d!important}.dash-warn{color:#b45309!important}
         .dash-grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-bottom:16px}.dash-panel{background:#fff;border:1px solid #e8ebef;border-radius:12px;padding:17px;box-shadow:0 2px 10px rgba(17,24,39,.035);min-width:0}.dash-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.dash-panel-head h3{margin:0;font-size:.95rem}.dash-panel-head span{display:block;color:#9aa3b1;font-size:.72rem;margin-top:4px}.dash-link{border:0;background:none;color:#a46d00;font-size:.75rem;font-weight:700;cursor:pointer;padding:3px}.dash-chart{height:164px;display:flex;align-items:flex-end;gap:16px;padding:8px 6px 0;border-bottom:1px solid #edf0f3}.dash-barra-col{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.dash-barra{width:min(34px,65%);min-height:4px;background:linear-gradient(180deg,#f6ba4b,#e79a20);border-radius:6px 6px 2px 2px}.dash-barra-valor{font-size:.62rem;color:#8b95a3;white-space:nowrap}.dash-barra-legenda{font-size:.7rem;color:#7a8493}.dash-alertas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dash-alertas button{border:1px solid #edf0f3;background:#fafbfc;border-radius:9px;padding:12px;text-align:left;cursor:pointer;transition:.15s}.dash-alertas button:hover{border-color:#f0b43c;background:#fffaf0}.dash-alertas strong{display:block;font-size:1.2rem;color:#172033}.dash-alertas span{display:block;color:#768194;font-size:.7rem;margin-top:3px}.dash-table-wrap{overflow:auto}.dash-table{width:100%;border-collapse:collapse;font-size:.76rem}.dash-table th{color:#9aa3b1;font-size:.67rem;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:6px 4px;border-bottom:1px solid #edf0f3}.dash-table td{padding:9px 4px;border-bottom:1px solid #f0f2f5;color:#374151}.dash-table .r,.dash-num{text-align:right}.dash-evento{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f0f2f5;cursor:pointer}.dash-evento:last-child{border-bottom:0}.dash-evento-data{min-width:82px;color:#a46d00;font-size:.72rem;font-weight:700}.dash-evento strong{display:block;font-size:.78rem}.dash-evento span{display:block;color:#8b95a3;font-size:.7rem;margin-top:3px}.dash-vazio{padding:18px 4px;color:#9aa3b1;font-size:.76rem}.dash-footer{display:flex;gap:22px;flex-wrap:wrap;color:#8993a2;font-size:.74rem;padding:4px 2px}.dash-footer strong{color:#303b4d;font-size:.9rem;margin-right:3px}
         @media(max-width:900px){.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-grid-2{grid-template-columns:1fr}.dash-wrap{padding:20px 16px 30px}}
-
-        /* ===== Correções finais — compatibilidade VERSÃOREVISADA ===== */
-        #modal-cadastro:has(#busca-artigo-bundle) .modal-body { overflow-x: hidden !important; }
-        #modal-cadastro:has(#busca-artigo-bundle) #dynamic-fields { display: block !important; }
-        #modal-cadastro:has(#busca-artigo-bundle) #dynamic-fields > .form-group { max-width: 100%; }
-        #modal-cadastro:has(#busca-artigo-bundle) #select-artigo-bundle { min-width: 0 !important; }
-        #bundle-smart-results, #devolucao-resultados-visuais { display: grid; gap: 6px; margin: 7px 0 8px; max-height: 220px; overflow-y: auto; }
-        .smart-result { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
-        .smart-result:hover, .smart-result:focus-visible { border-color: var(--primary); background: var(--primary-tint); }
-        .smart-result strong { color: var(--primary-ink); font-size: .82rem; }
-        .smart-result span { color: var(--text-muted); font-size: .78rem; }
-        .smart-empty { padding: 10px; border: 1px dashed var(--border-strong); border-radius: 8px; color: var(--text-muted); font-size: .8rem; text-align: center; }
-        #devolucao-subtotal-dinamico { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 8px; background: #fff; color: var(--text-dark); font-size: .88rem; line-height: 1.65; }
-        #devolucao-subtotal-dinamico .subtotal-desconto { color: var(--primary-ink); }
-        #devolucao-subtotal-dinamico .subtotal-total { margin-top: 3px; font-size: 1rem; font-weight: 800; }
-        .compat-tabs { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 14px 16px 4px; padding: 4px; border-radius: 10px; background: #eef0f3; overflow-x: auto; }
-        .compat-tabs button { border: 0; border-radius: 7px; padding: 8px 15px; background: transparent; color: var(--text-muted); cursor: pointer; font: inherit; font-size: .86rem; font-weight: 600; white-space: nowrap; }
-        .compat-tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(14,19,27,.12); }
-        @media (max-width: 768px) { .compat-tabs { width: calc(100% - 32px); } .compat-tabs button { flex: 1; padding: 8px 9px; } }
-
-    </style>
+</style>
 </head>
 <body>
 
@@ -1016,34 +1014,7 @@
                 <button class="btn-cancelar" type="button" onclick="fecharModal()">Cancelar</button>
                 <button class="btn-salvar" type="submit" form="form-cadastro" id="btn-guardar-texto">Guardar Registo</button>
                 <!-- Botão exclusivo para Artigos Fabricados -->
-                <button class="btn-salvar" type="button" id="btn-avancar-bundle" style="display:none;" onclick="avancarBundle()">Avançar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal para Nome do Conjunto (Artigos Fabricados) -->
-    <div class="modal-overlay" id="modal-nome-conjunto" style="z-index: 1000;">
-        <div class="modal-box" style="max-width: 400px;">
-            <div class="modal-header">
-                <h2>Código e Descrição do Conjunto</h2>
-            </div>
-            <div class="modal-body">
-                <div class="form-group">
-                    <label for="codigo-conjunto-input">Código</label>
-                    <input type="text" id="codigo-conjunto-input" class="form-control" placeholder="Ex: KIT-001">
-                </div>
-                <div class="form-group">
-                    <label for="nome-conjunto-input">Descrição</label>
-                    <input type="text" id="nome-conjunto-input" class="form-control" placeholder="Ex: Kit Cobre Básico">
-                </div>
-                <div class="form-group">
-                    <label for="categoria-conjunto-input">Categoria</label>
-                    <select id="categoria-conjunto-input" class="form-control"></select>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn-cancelar" onclick="voltarBundle()">Voltar</button>
-                <button class="btn-salvar" id="btn-salvar-bundle-final" onclick="salvarBundleFinal()">Salvar</button>
+                <button class="btn-salvar" type="button" id="btn-avancar-bundle" style="display:none;" onclick="salvarBundleFinal()">Guardar Conjunto</button>
             </div>
         </div>
     </div>
@@ -1414,128 +1385,62 @@
         }, true);
 
         // Funções específicas do Workflow Artigos Fabricados
-        window.filtrarSelectBundle = function(v) {
-            const sel = document.getElementById('select-artigo-bundle'); if (!sel) return;
-            const t = normTxt(v).trim();
-            const todos = dadosCadastrados['Artigos'] || [];
-            const lista = !t ? todos : todos.filter(a => normTxt(a.codigo).includes(t) || normTxt(a.descricao).includes(t) || normTxt(a.categoria).includes(t));
-            sel.innerHTML = `<option value="">${t ? lista.length + ' resultado(s) — selecione...' : 'Buscar pelo Código ou Descrição...'}</option>` + lista.map(a => `<option value="${a.id}">${escapeHTML(textoArtigo(a))}</option>`).join('');
-            if (t && lista.length === 1) { sel.value = lista[0].id; mostrarPrecosBundle(lista[0].id); }
-            else { const area = document.getElementById('area-precos-bundle'); if (area) area.innerHTML = ''; }
+        window.filtrarListaBundle = function(v) {
+            const box = document.getElementById('lista-artigos-bundle'); if (!box) return;
+            const termos = normTxt(v).split(/\s+/).filter(Boolean);
+            const lista = (dadosCadastrados['Artigos'] || []).filter(a => { const t = normTxt(`${a.codigo} ${a.descricao || ''} ${a.categoria || ''}`); return termos.every(p => t.includes(p)); });
+            box.innerHTML = lista.map(a => `<button type="button" class="conj-item" onclick="adicionarAoBundle('${a.id}')"><strong>${escapeHTML(a.codigo)}</strong> — ${escapeHTML(a.descricao || a.categoria || '')}<small><span>${escapeHTML(a.categoria || '')}</span><span>Custo ${formatMoeda(custoUnitArtigo(a))}</span></small></button>`).join('') || '<p style="padding:14px; color:var(--text-muted); font-size:.85rem;">Nenhum artigo encontrado.</p>';
+        }
+        window.adicionarAoBundle = function(id) {
+            const a = (dadosCadastrados['Artigos'] || []).find(x => x.id === id); if (!a) return;
+            if (!a.precos || !a.precos.length) { mostrarAlertaCustomizado('Este artigo não tem preços definidos.', 'Atenção'); return; }
+            const ja = artigosBundleTemp.find(i => i.id === id && i.tabelaIndex === 0);
+            if (ja) ja.quantidade = (Number(ja.quantidade) || 1) + 1;
+            else artigosBundleTemp.push({ id: a.id, codigo: a.codigo, categoria: a.categoria, descricao: a.descricao || '', tabelaIndex: 0, custo: Number(a.precos[0].custo) || 0, quantidade: 1 });
+            renderListaBundle();
+        }
+        window.alterarTabelaBundle = function(index, v) {
+            const item = artigosBundleTemp[index], a = item && (dadosCadastrados['Artigos'] || []).find(x => x.id === item.id);
+            if (a && a.precos[v]) { item.tabelaIndex = Number(v); item.custo = Number(a.precos[v].custo) || 0; }
+            renderListaBundle();
         }
         window.alterarQtdBundle = function(index, v) {
-            const q = Math.max(1, parseInt(v) || 1);
-            if (artigosBundleTemp[index]) artigosBundleTemp[index].quantidade = q;
+            if (artigosBundleTemp[index]) artigosBundleTemp[index].quantidade = Math.max(1, parseInt(v) || 1);
             renderListaBundle();
         }
-        window.mostrarPrecosBundle = function(artigoId) {
-            const container = document.getElementById('area-precos-bundle');
-            if(!artigoId) { container.innerHTML = ''; return; }
-            const artigo = artigoDocumentoPorId(artigoId);
-            if(!artigo || !artigo.precos) return;
-
-            let html = `<div style="margin-top:10px; display:flex; gap:10px; align-items:center;"><label for="bundle-qtd" style="font-size:.8rem; font-weight:600;">Quantidade deste artigo no conjunto</label><input type="number" id="bundle-qtd" class="form-control" min="1" step="1" value="1" style="width:90px;"></div><table class="inner-table" style="cursor: pointer; margin-top: 10px;">
-                <tr><th colspan="4" style="text-align:center; background-color: #fef3c7; color: #d97706; padding: 6px;">Clique na linha do preço desejado para adicionar ao conjunto</th></tr>
-                <tr><th>Tabela</th><th>Custo (€)</th><th>Margem (%)</th><th>Preço Venda (€)</th></tr>`;
-
-            artigo.precos.forEach((p, idx) => {
-                let final = p.custo + (p.custo * (p.margem / 100));
-                html += `<tr class="clickable-row" onclick="escolherPrecoBundle('${artigo.id}', ${idx}, ${p.custo})">
-                    <td>Preço ${idx+1}</td><td>${p.custo.toFixed(2)}</td><td>${p.margem.toFixed(2)}</td><td>${final.toFixed(2)}</td>
-                </tr>`;
-            });
-            html += `</table>`;
-            container.innerHTML = html;
-        }
-
-        window.escolherPrecoBundle = function(artigoId, tabelaIndex, custo) {
-            const artigo = artigoDocumentoPorId(artigoId);
-            const campoQtdB = document.getElementById('bundle-qtd');
-            const qtdB = Math.max(1, parseInt(campoQtdB ? campoQtdB.value : 1) || 1);
-            artigosBundleTemp.push({ id: artigo.id, codigo: artigo.codigo, categoria: artigo.categoria, tabelaIndex: tabelaIndex, custo: custo, quantidade: qtdB });
-
-            document.getElementById('select-artigo-bundle').value = '';
-            document.getElementById('area-precos-bundle').innerHTML = '';
-            renderListaBundle();
-        }
-
-        window.removerDoBundle = function(index) {
-            artigosBundleTemp.splice(index, 1);
-            renderListaBundle();
-        }
-
+        window.removerDoBundle = function(index) { artigosBundleTemp.splice(index, 1); renderListaBundle(); }
         window.renderListaBundle = function() {
-            const container = document.getElementById('area-lista-bundle');
-            if (artigosBundleTemp.length === 0) {
-                container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center;">Nenhum artigo adicionado ao conjunto no momento.</p>`;
-                return;
-            }
-            let html = `<h3 style="font-size: 0.95rem; margin: 15px 0 10px 0; color: var(--primary);">Artigos no Conjunto</h3>
-                <table class="elegant-table" style="font-size: 0.85rem;">
-                <thead><tr><th>Artigo</th><th>Tabela Usada</th><th>Custo unit. (€)</th><th style="width:90px;">Qtd</th><th>Subtotal (€)</th><th style="width: 50px;">Ação</th></tr></thead><tbody>`;
+            const box = document.getElementById('area-lista-bundle'), tot = document.getElementById('total-bundle'); if (!box) return;
+            if (!artigosBundleTemp.length) { box.innerHTML = '<p style="padding:14px; color:var(--text-muted); font-size:.85rem;">Clique num artigo da lista à esquerda para o adicionar.</p>'; tot.innerText = ''; return; }
             let total = 0;
-            artigosBundleTemp.forEach((item, idx) => {
-                const q = Number(item.quantidade) > 0 ? Number(item.quantidade) : 1;
-                total += item.custo * q;
-                html += `<tr>
-                    <td>${escapeHTML(item.codigo)} - ${escapeHTML(descricaoItem(item))}</td>
-                    <td>Preço ${item.tabelaIndex + 1}</td>
-                    <td>${item.custo.toFixed(2)}</td>
-                    <td><input type="number" class="form-control" min="1" step="1" value="${q}" style="width:70px; padding:4px 6px;" onchange="alterarQtdBundle(${idx}, this.value)"></td>
-                    <td>${(item.custo * q).toFixed(2)}</td>
-                    <td><button type="button" class="btn-action btn-delete" style="padding: 4px;" onclick="removerDoBundle(${idx})" title="Remover"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></td>
-                </tr>`;
-            });
-            html += `<tr style="font-weight: 700; background-color: #f9fafb;"><td colspan="4" style="text-align: right;">Custo Total:</td><td colspan="2">${total.toFixed(2)} €</td></tr>`;
-            html += `</tbody></table>`;
-            container.innerHTML = html;
-        }
-
-        window.avancarBundle = function() {
-            if (artigosBundleTemp.length === 0) { mostrarAlertaCustomizado("Adicione pelo menos um artigo ao conjunto antes de avançar.", "Atenção"); return; }
-            document.getElementById('nome-conjunto-input').value = nomeConjuntoSendoEditado || '';
-            document.getElementById('codigo-conjunto-input').value = window._codConjEdit || '';
-            { // categoria do conjunto (obrigatória)
-                const atualConj = idSendoEditado ? ((dadosCadastrados['Artigos Fabricados'] || []).find(x => x.id === idSendoEditado) || {}).categoria : '';
-                const selCat = document.getElementById('categoria-conjunto-input');
-                selCat.innerHTML = '<option value="">Selecione a categoria...</option>' + (dadosCadastrados['Categorias'] || []).map(c => `<option value="${escapeHTML(c.material || '')}" ${atualConj === c.material ? 'selected' : ''}>${escapeHTML(c.material || '')}</option>`).join('');
-            }
-            const modal = document.getElementById('modal-nome-conjunto');
-            modal.style.display = 'flex'; setTimeout(() => { modal.classList.add('active'); }, 10);
-        }
-
-        window.voltarBundle = function() {
-            const modal = document.getElementById('modal-nome-conjunto');
-            modal.classList.remove('active'); setTimeout(() => { modal.style.display = 'none'; }, 300);
+            const linhas = artigosBundleTemp.map((item, idx) => {
+                const q = Number(item.quantidade) > 0 ? Number(item.quantidade) : 1; total += item.custo * q;
+                const art = (dadosCadastrados['Artigos'] || []).find(a => a.id === item.id);
+                const n = Math.max(item.tabelaIndex + 1, (art && art.precos && art.precos.length) || 0);
+                const ops = Array.from({ length: n }, (_, i) => `<option value="${i}" ${i === item.tabelaIndex ? 'selected' : ''}>Preço ${i + 1}</option>`).join('');
+                return `<tr><td>${escapeHTML(item.codigo)} - ${escapeHTML(descricaoItem(item))}</td><td><select class="form-control" style="width:100px;" onchange="alterarTabelaBundle(${idx}, this.value)">${ops}</select></td><td>${formatMoeda(item.custo)}</td><td><input type="number" class="form-control" min="1" step="1" value="${q}" style="width:64px;" onchange="alterarQtdBundle(${idx}, this.value)"></td><td>${formatMoeda(item.custo * q)}</td><td><button type="button" class="btn-action btn-delete" onclick="removerDoBundle(${idx})" title="Remover">×</button></td></tr>`;
+            }).join('');
+            box.innerHTML = `<table class="inner-table"><tr><th>Artigo</th><th>Tabela</th><th>Custo</th><th>Qtd</th><th>Subtotal</th><th></th></tr>${linhas}</table>`;
+            tot.innerText = 'Custo total: ' + formatMoeda(total);
         }
 
         window.salvarBundleFinal = async function() {
             const nome = document.getElementById('nome-conjunto-input').value.trim();
             const codigoConj = document.getElementById('codigo-conjunto-input').value.trim();
-            if(!codigoConj) { mostrarAlertaCustomizado("Digite o código do conjunto.", "Atenção"); return; }
-            if(!nome) { mostrarAlertaCustomizado("Digite a descrição do conjunto.", "Atenção"); return; }
             const categoriaConj = document.getElementById('categoria-conjunto-input').value;
-            if(!categoriaConj) { mostrarAlertaCustomizado("Selecione a categoria do conjunto.", "Atenção"); return; }
-
-            const btnSalvar = document.getElementById('btn-salvar-bundle-final');
-            btnSalvar.disabled = true; btnSalvar.innerText = "A guardar...";
-
-            let custoTotal = artigosBundleTemp.reduce((sum, item) => sum + item.custo * (Number(item.quantidade) > 0 ? Number(item.quantidade) : 1), 0);
-
-            const dados = { codigo: codigoConj, descricao: nome, nome: nome, categoria: categoriaConj, artigos: artigosBundleTemp, custoTotal: custoTotal, atualizadoEm: new Date().toISOString() };
-
+            if (!codigoConj) { mostrarAlertaCustomizado('Digite o código do conjunto.', 'Atenção'); return; }
+            if (!nome) { mostrarAlertaCustomizado('Digite a descrição do conjunto.', 'Atenção'); return; }
+            if (!categoriaConj) { mostrarAlertaCustomizado('Selecione a categoria do conjunto.', 'Atenção'); return; }
+            if (!artigosBundleTemp.length) { mostrarAlertaCustomizado('Adicione pelo menos um artigo ao conjunto.', 'Atenção'); return; }
+            const btn = document.getElementById('btn-avancar-bundle'); btn.disabled = true; btn.innerText = 'A guardar...';
+            const custoTotal = artigosBundleTemp.reduce((t, i) => t + i.custo * (Number(i.quantidade) > 0 ? Number(i.quantidade) : 1), 0);
+            const dados = { codigo: codigoConj, descricao: nome, nome, categoria: categoriaConj, artigos: artigosBundleTemp, custoTotal, atualizadoEm: new Date().toISOString() };
             try {
-                if (idSendoEditado) {
-                    await updateDoc(doc(db, 'Artigos Fabricados', idSendoEditado), dados);
-                    mostrarAlertaCustomizado("Conjunto atualizado com sucesso!", "Sucesso");
-                } else {
-                    dados.criadoEm = new Date().toISOString();
-                    await addDoc(collection(db, 'Artigos Fabricados'), dados);
-                    mostrarAlertaCustomizado("Conjunto criado com sucesso!", "Sucesso");
-                }
+                if (idSendoEditado) await updateDoc(doc(db, 'Artigos Fabricados', idSendoEditado), dados);
+                else { dados.criadoEm = new Date().toISOString(); await addDoc(collection(db, 'Artigos Fabricados'), dados); }
+                mostrarAlertaCustomizado(idSendoEditado ? 'Conjunto atualizado com sucesso!' : 'Conjunto criado com sucesso!', 'Sucesso');
                 fecharModal();
-                voltarBundle();
-            } catch (error) { mostrarAlertaCustomizado("Erro ao salvar conjunto.", "Erro"); } finally { btnSalvar.disabled = false; btnSalvar.innerText = "Salvar"; }
+            } catch (e) { mostrarAlertaCustomizado('Erro ao salvar conjunto.', 'Erro'); } finally { btn.disabled = false; btn.innerText = 'Guardar Conjunto'; }
         }
 
         const SVG_EDIT = `<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
@@ -1781,11 +1686,19 @@
             const aba = cfg.campoEntidadeId === 'fornecedorId' ? 'Fornecedores' : 'Clientes';
             return Math.max(0, creditoDaEntidade(aba, entidadeId) + (Number(docEdit?.creditoAplicado) || 0));
         }
+        window.usarCreditoDocumento = function() {
+            const input = document.getElementById('doc-credito'); if (!input) return;
+            const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('doc-desconto')?.value) || 0));
+            const total = itensDocumentoTemp.reduce((s, i) => s + i.subtotal, 0) * (1 - pct / 100);
+            if (!(total > 0)) { mostrarAlertaCustomizado('Adicione primeiro os artigos da fatura.', 'Atenção'); return; }
+            input.value = Math.min(Number(input.max) || 0, total).toFixed(2);
+            renderListaItensDocumento('doc');
+        }
         window.atualizarCreditoDocumento = function() {
             const cfg = window._cfgDocumentoAtual, sel = document.getElementById('doc-cliente'), campo = document.getElementById('doc-credito-info'), input = document.getElementById('doc-credito');
             if (!cfg || !sel || !campo) return;
             const disponivel = creditoAplicavelDocumento(cfg, sel.value, window._docEditAtual);
-            campo.innerHTML = disponivel > 0 ? `Crédito disponível: <strong>${formatMoeda(disponivel)}</strong>` : `Sem crédito disponível para este ${cfg.campoEntidadeId === 'fornecedorId' ? 'fornecedor' : 'cliente'}.`;
+            campo.innerHTML = disponivel > 0 ? `Crédito disponível: <strong>${formatMoeda(disponivel)}</strong><br><button type="button" class="btn-cancelar" style="margin-top:4px; padding:4px 10px;" onclick="usarCreditoDocumento()">Descontar nesta fatura</button>` : `Sem crédito disponível para este ${cfg.campoEntidadeId === 'fornecedorId' ? 'fornecedor' : 'cliente'}.`;
             if (input) { input.max = disponivel.toFixed(2); if (Number(input.value) > disponivel) input.value = disponivel.toFixed(2); }
         }
 
@@ -2052,6 +1965,8 @@
                 const valorDesc = total * descPct / 100;
                 totalDiv.innerHTML = `<div style="font-weight:400;color:var(--text-muted);font-size:.9rem;">Subtotal: ${formatMoeda(total)}</div><div style="font-weight:400;color:var(--primary);font-size:.9rem;">Desconto (${descPct.toLocaleString('pt-PT')}%): - ${formatMoeda(valorDesc)}</div><div style="font-weight:700;color:var(--text-dark);">Total dos artigos (quantidade): ${formatMoeda(total)}</div><div>Total com desconto: ${formatMoeda(total - valorDesc)}</div>`;
             } else totalDiv.innerHTML = `<div>Total dos artigos (quantidade): ${formatMoeda(total)}</div>`;
+            const cred = containerId === 'doc' ? Math.max(0, parseFloat(document.getElementById('doc-credito')?.value) || 0) : 0;
+            if (cred > 0) { const liq = total * (1 - descPct / 100), c = Math.min(cred, liq); totalDiv.insertAdjacentHTML('beforeend', `<div style="color:var(--primary);font-size:.9rem;">Crédito de nota: - ${formatMoeda(c)}</div><div>A pagar: ${formatMoeda(liq - c)}</div>`); }
         }
         window.renderListaItensDocumento = renderListaItensDocumento;
         async function aplicarMovimentoStock(itens, movimento) {
@@ -2294,8 +2209,11 @@
                 const canvas = await window.html2canvas(d.documentElement, { scale: 2, backgroundColor: '#ffffff', width: larg, height: alt, windowWidth: larg, windowHeight: alt, useCORS: true });
                 const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
                 const pw = 210, ph = 297, pagPx = Math.floor(canvas.width * ph / pw);
-                for (let y = 0, n = 0; y < canvas.height; y += pagPx, n++) {
-                    const h = Math.min(pagPx, canvas.height - y);
+                const escala = canvas.width / larg;
+                const cortes = [...d.querySelectorAll('tbody.grp, tr, h2')].map(el => Math.floor(el.getBoundingClientRect().top * escala)).sort((a, b) => a - b);
+                for (let y = 0, n = 0, h = 0; y < canvas.height; y += h, n++) {
+                    h = Math.min(pagPx, canvas.height - y);
+                    if (y + h < canvas.height) { const c = cortes.filter(v => v > y + pagPx * 0.6 && v <= y + pagPx).pop(); if (c) h = c - y; }
                     const part = document.createElement('canvas'); part.width = canvas.width; part.height = h;
                     const ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, h); ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
                     if (n > 0) pdf.addPage();
@@ -2432,7 +2350,7 @@
                     [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => {
                         html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('det-${item.id}', event)">
                             <td>${escapeHTML(item.numero)}</td>${cfg.exigeCliente ? `<td>${escapeHTML(item[campoNome] || '-')}</td>` : ''}<td>${formatDataPt(item.data)}</td>${cfg.materialRotulo ? `<td>${escapeHTML([...new Set((item.itens || []).map(i => i.material).filter(Boolean))].join(', ') || '-')}<div style="font-size:.75rem;color:var(--text-muted);">${escapeHTML([...new Set((item.itens || []).map(i => i.descricao).filter(Boolean))].join(', ') || '')}</div></td>` : ''}<td>${Number(item.desconto) > 0 ? `<span style="color:var(--primary);font-weight:600;">${Number(item.desconto).toLocaleString('pt-PT')}%</span>` : '<span style="color:var(--text-muted);">—</span>'}</td><td>${formatMoeda(item.total)}</td><td>${badgeStatus(item.status)}${item.status === 'Pendente' && Number(item.valorPago) > 0 ? `<div style="font-size:.75rem;color:var(--text-muted);">Pago ${formatMoeda(item.valorPago)} · Em dívida ${formatMoeda((Number(item.total) || 0) - Number(item.valorPago))}</div>` : ''}</td>
-                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Recusar fatura pró-forma (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"></path><path d="M7 7l10 10M17 7L7 17" opacity=".35"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar orçamento / pré-visualização"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.recusarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); ${cfg.recusarFn}('${item.id}')" title="Marcar como recusado"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
+                            <td><div class="action-buttons">${botoesDoc(chave, item)}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.reciboFn}('${cfg.collection}','${item.id}')" title="Emitir Recibo (pagar o que falta)"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg></button>` : ''}${cfg.reciboFn && item.status === 'Pendente' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); registarPagamentoParcial('${cfg.collection}','${item.id}')" title="Pagamento parcial (anexo da fatura)"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></button>` : ''}${cfg.collection === 'Faturas pro forma' && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); recusarProForma('${item.id}')" title="Marcar como recusada (cliente não aceitou)"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.orcamentoFn ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.orcamentoFn}('${item.id}')" title="Gerar Orçamento"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></button>` : ''}${cfg.recusarFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-delete" onclick="event.stopPropagation(); ${cfg.recusarFn}('${item.id}')" title="Marcar como recusado"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.93 4.93l14.14 14.14"></path></svg></button>` : ''}${cfg.converterFn && item.status === 'Em Aberto' ? `<button class="btn-action btn-edit" onclick="event.stopPropagation(); ${cfg.converterFn}('${item.id}')" title="Converter em Fatura"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>` : ''}${botaoExcluirNovo(cfg.collection, item.id)}</div></td>
                         </tr>
                         <tr id="det-${item.id}" class="details-row"><td colspan="${(cfg.exigeCliente ? 7 : 6) + (cfg.materialRotulo ? 1 : 0)}" style="padding:10px 20px;">${detalheItensHtml(item)}${anexoPagamentosHtml(item)}</td></tr>`;
                     });
@@ -2537,14 +2455,15 @@
         // Volta a gerar os registos dessa fatura; fatura sem itens (anulada/eliminada) apenas os remove.
         async function sincronizarHorasFatura(colecao, fatura) {
             if (!['Faturas', 'FaturasSimplificadas', 'FaturasRecibo'].includes(colecao) || !fatura || !fatura.numero) return;
-            for (const h of (dadosCadastrados['Horas de Serviço'] || []).filter(h => h.origemFaturaNumero === fatura.numero)) await deleteDoc(doc(db, 'Horas de Serviço', h.id));
+            const antigas = (dadosCadastrados['Horas de Serviço'] || []).filter(h => h.origemFaturaNumero === fatura.numero);
+            for (const h of antigas) await deleteDoc(doc(db, 'Horas de Serviço', h.id));
             if (fatura.origemObraId) return; // fatura de obra: as horas já estão lançadas na folha de obra
             for (const it of (fatura.itens || [])) {
                 const art = (dadosCadastrados['Artigos'] || []).find(a => a.id === it.artigoId);
                 if (normTxt((art && art.categoria) || it.categoria).trim() !== 'servico prestado') continue;
                 const q = Number(it.quantidade) || 0;
                 await addDoc(collection(db, 'Horas de Serviço'), {
-                    origemFaturaNumero: fatura.numero, data: fatura.data || hojeISO(), clienteId: fatura.clienteId || null,
+                    origemFaturaNumero: fatura.numero, registo: antigas.find(h => h.artigoId === it.artigoId)?.registo || it.material || fatura.registro || '', data: fatura.data || hojeISO(), clienteId: fatura.clienteId || null,
                     artigoId: it.artigoId, artigoCodigo: it.codigo || '', artigoDescricao: descricaoItem(it),
                     horasNormais: q, horasExtra: 0, horas: q, precoHora: Number(it.precoUnit) || 0,
                     descricao: descricaoItem(it), criadoEm: new Date().toISOString()
@@ -2704,14 +2623,16 @@
         function hsFuncLabel(h) { return h.artigoCodigo ? `${h.artigoCodigo}${h.artigoDescricao ? ' - ' + h.artigoDescricao : ''}` : 'Sem funcionário'; }
         function hsNum(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('pt-PT'); }
         let hsFiltro = { func: '', agrup: 'dia', de: '', ate: '' };
+        let hsAba = 'controlo';
+        window.hsMudarAba = function(a) { hsAba = a; TELAS_ESPECIAIS['Horas de Serviço'].render(document.getElementById('content-display')); };
         window.hsFiltrar = function(campo, v) { hsFiltro[campo] = v; TELAS_ESPECIAIS['Horas de Serviço'].render(document.getElementById('content-display')); }
         window.hsImprimir = function() {
             const f = hsFiltro;
             const lista = (dadosCadastrados['Horas de Serviço'] || []).filter(h => (!f.func || hsFuncKey(h) === f.func) && (!f.de || (h.data || '') >= f.de) && (!f.ate || (h.data || '') <= f.ate)).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
             const totN = lista.reduce((t, h) => t + hsNormais(h), 0), totE = lista.reduce((t, h) => t + hsExtra(h), 0);
-            const linhas = lista.map(h => `<tr><td>${formatDataPt(h.data)}</td><td>${escapeHTML(hsFuncLabel(h))}</td><td>${escapeHTML(h.obraNome || '-')}</td><td>${escapeHTML(h.descricao || '-')}</td><td class="r">${hsNum(hsNormais(h))}</td><td class="r">${hsNum(hsExtra(h))}</td><td class="r">${hsNum(hsNormais(h) + hsExtra(h))}</td></tr>`).join('');
+            const linhas = lista.map(h => `<tr><td>${formatDataPt(h.data)}</td><td>${escapeHTML(h.registo || '-')}</td><td>${escapeHTML(hsFuncLabel(h))}</td><td>${escapeHTML(h.obraNome || '-')}</td><td>${escapeHTML(h.descricao || '-')}</td><td class="r">${hsNum(hsNormais(h))}</td><td class="r">${hsNum(hsExtra(h))}</td><td class="r">${hsNum(hsNormais(h) + hsExtra(h))}</td></tr>`).join('');
             const titFunc = f.func && lista[0] ? ' — ' + escapeHTML(hsFuncLabel(lista[0])) : '';
-            const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Horas de serviço</title><style>body{font-family:'Segoe UI',Arial,sans-serif;margin:24px;color:#111827}h1{font-size:18px;margin:0 0 4px}.sub{color:#6b7280;font-size:12px;margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left}th{background:#f3f4f6}.r{text-align:right}tfoot td{font-weight:700;border-top:2px solid #111827}</style></head><body><h1>Horas de serviço${titFunc}</h1><div class="sub">${f.de ? formatDataPt(f.de) : 'Início'} a ${f.ate ? formatDataPt(f.ate) : 'hoje'}</div><table><thead><tr><th>Data</th><th>Funcionário</th><th>Obra</th><th>Descrição</th><th class="r">Normais</th><th class="r">Extra</th><th class="r">Total</th></tr></thead><tbody>${linhas || '<tr><td colspan="7">Sem registos para os filtros escolhidos.</td></tr>'}</tbody><tfoot><tr><td colspan="4" class="r">TOTAL</td><td class="r">${hsNum(totN)}</td><td class="r">${hsNum(totE)}</td><td class="r">${hsNum(totN + totE)}</td></tr></tfoot></table></body></html>`;
+            const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Horas de serviço</title><style>body{font-family:'Segoe UI',Arial,sans-serif;margin:24px;color:#111827}h1{font-size:18px;margin:0 0 4px}.sub{color:#6b7280;font-size:12px;margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left}th{background:#f3f4f6}.r{text-align:right}tfoot td{font-weight:700;border-top:2px solid #111827}</style></head><body><h1>Horas de serviço${titFunc}</h1><div class="sub">${f.de ? formatDataPt(f.de) : 'Início'} a ${f.ate ? formatDataPt(f.ate) : 'hoje'}</div><table><thead><tr><th>Data</th><th>Registo</th><th>Funcionário</th><th>Obra</th><th>Descrição</th><th class="r">Normais</th><th class="r">Extra</th><th class="r">Total</th></tr></thead><tbody>${linhas || '<tr><td colspan="8">Sem registos para os filtros escolhidos.</td></tr>'}</tbody><tfoot><tr><td colspan="5" class="r">TOTAL</td><td class="r">${hsNum(totN)}</td><td class="r">${hsNum(totE)}</td><td class="r">${hsNum(totN + totE)}</td></tr></tfoot></table></body></html>`;
             abrirPreVisualizacao(html, 'Horas_de_servico');
         }
         window.hsLimparFiltros = function() { hsFiltro = { func: '', agrup: hsFiltro.agrup, de: '', ate: '' }; TELAS_ESPECIAIS['Horas de Serviço'].render(document.getElementById('content-display')); }
@@ -2756,17 +2677,21 @@
                 });
                 const linhasG = Object.values(grupos).sort((a, b) => b.k.localeCompare(a.k) || a.func.localeCompare(b.func));
                 const totN = filtrada.reduce((t, h) => t + hsNormais(h), 0), totE = filtrada.reduce((t, h) => t + hsExtra(h), 0);
-                let html = controlos + `<div style="padding:14px 16px 4px; font-weight:700;">Controlo de horas ${f.func ? '— ' + escapeHTML((funcs.find(x => x.k === f.func) || {}).rot || '') : '(todos os funcionários)'}</div>
+                let html = `<div class="abas"><button type="button" class="${hsAba === 'controlo' ? 'on' : ''}" onclick="hsMudarAba('controlo')">Controlo de horas</button><button type="button" class="${hsAba === 'registos' ? 'on' : ''}" onclick="hsMudarAba('registos')">Registos de horas</button></div>` + controlos;
+                const htmlBase = html;
+                html += `<div style="padding:14px 16px 4px; font-weight:700;">Controlo de horas ${f.func ? '— ' + escapeHTML((funcs.find(x => x.k === f.func) || {}).rot || '') : '(todos os funcionários)'}</div>
                     <table class="elegant-table"><thead><tr><th>Período</th>${f.func ? '' : '<th>Funcionário</th>'}<th>Horas normais</th><th>Horas extra</th><th>Total de horas</th></tr></thead><tbody>`;
                 if (linhasG.length === 0) html += `<tr><td colspan="${f.func ? 4 : 5}" style="text-align:center; color:var(--text-muted); padding:16px;">Sem horas para os filtros escolhidos.</td></tr>`;
                 linhasG.forEach(g => { html += `<tr><td>${escapeHTML(g.rot)}</td>${f.func ? '' : `<td>${escapeHTML(g.func)}</td>`}<td>${hsNum(g.n)}</td><td>${hsNum(g.e)}</td><td style="font-weight:700;">${hsNum(g.n + g.e)}</td></tr>`; });
                 if (linhasG.length) html += `<tr style="font-weight:800; background:#f3f4f6;"><td ${f.func ? '' : 'colspan="2"'} style="text-align:right;">TOTAL</td><td>${hsNum(totN)}</td><td>${hsNum(totE)}</td><td>${hsNum(totN + totE)}</td></tr>`;
                 html += `</tbody></table>`;
+                if (hsAba === 'controlo') { display.innerHTML = html; return; }
+                html = htmlBase;
                 // Registos individuais
-                html += `<div style="padding:18px 16px 4px; font-weight:700;">Registos de horas</div><table class="elegant-table"><thead><tr><th>Data</th><th>Funcionário</th><th>Obra</th><th>Descrição</th><th>Horas normais</th><th>Horas extra</th><th>Total</th><th>Preço/h</th><th>Valor</th><th style="width:100px;">Ações</th></tr></thead><tbody>`;
+                html += `<div style="padding:18px 16px 4px; font-weight:700;">Registos de horas</div><table class="elegant-table"><thead><tr><th>Data</th><th>Registo</th><th>Funcionário</th><th>Obra</th><th>Descrição</th><th>Horas normais</th><th>Horas extra</th><th>Total</th><th>Preço/h</th><th>Valor</th><th style="width:100px;">Ações</th></tr></thead><tbody>`;
                 [...filtrada].sort((a, b) => (b.data || '').localeCompare(a.data || '')).forEach(h => {
                     const tot = hsNormais(h) + hsExtra(h);
-                    html += `<tr><td>${formatDataPt(h.data)}</td><td>${escapeHTML(hsFuncLabel(h))}</td><td>${escapeHTML(h.obraNome || (h.origemFaturaNumero ? 'Fatura ' + h.origemFaturaNumero : '-'))}</td><td>${escapeHTML(h.descricao || '-')}</td><td>${hsNum(hsNormais(h))}</td><td>${hsNum(hsExtra(h))}</td><td style="font-weight:700;">${hsNum(tot)}</td><td>${formatMoeda(h.precoHora)}</td><td>${formatMoeda(tot * (Number(h.precoHora) || 0))}</td><td><div class="action-buttons">${botaoEditarNovo('Horas de Serviço', h.id)}${botaoExcluirNovo('Horas de Serviço', h.id)}</div></td></tr>`;
+                    html += `<tr><td>${formatDataPt(h.data)}</td><td><strong>${escapeHTML(h.registo || '-')}</strong></td><td>${escapeHTML(hsFuncLabel(h))}</td><td>${escapeHTML(h.obraNome || (h.origemFaturaNumero ? 'Fatura ' + h.origemFaturaNumero : '-'))}</td><td>${escapeHTML(h.descricao || '-')}</td><td>${hsNum(hsNormais(h))}</td><td>${hsNum(hsExtra(h))}</td><td style="font-weight:700;">${hsNum(tot)}</td><td>${formatMoeda(h.precoHora)}</td><td>${formatMoeda(tot * (Number(h.precoHora) || 0))}</td><td><div class="action-buttons">${botaoEditarNovo('Horas de Serviço', h.id)}${botaoExcluirNovo('Horas de Serviço', h.id)}</div></td></tr>`;
                 });
                 display.innerHTML = html + `</tbody></table>`;
             },
@@ -2790,6 +2715,7 @@
             document.getElementById('dynamic-fields').innerHTML = `
                 <div class="form-group"><label for="hs-obra">Obra (Folha de Obra)</label><select id="hs-obra" class="form-control" required onchange="hsSugerirPreco()">${opcoesSelectNovo(obras.map(o => ({ value: o.id, label: `${o.clienteNome} - ${o.descricao}` })), item ? item.obraId : '', 'Selecione a obra...')}</select></div>
                 <div class="form-group"><label for="hs-artigo">Funcionário (artigo de Serviço Prestado)</label><select id="hs-artigo" class="form-control" required onchange="hsSugerirPreco()">${optsFunc}</select>${avisoFunc}</div>
+                <div class="form-group form-full"><label for="hs-registo">Registo</label><input type="text" id="hs-registo" class="form-control" maxlength="200" placeholder="Indique o registo" value="${item ? escapeHTML(item.registo || '') : ''}"></div>
                 <div style="display:flex; gap:12px; flex-wrap:wrap;">
                     <div class="form-group" style="flex:1; min-width:130px;"><label for="hs-data">Data</label><input type="date" id="hs-data" class="form-control" value="${item ? item.data : hojeISO()}"></div>
                     <div class="form-group" style="flex:1; min-width:110px;"><label for="hs-normais">Horas normais</label><input type="number" id="hs-normais" class="form-control" min="0" step="0.25" value="${item ? hsNormais(item) : 1}"></div>
@@ -2797,7 +2723,7 @@
                     <div class="form-group" style="flex:1; min-width:130px;"><label for="hs-preco">Preço por hora (€)</label><input type="number" id="hs-preco" class="form-control" min="0" step="0.01" value="${item ? (item.precoHora || 0) : 0}"></div>
                 </div>
                 <p style="font-size:.78rem; color:var(--text-muted); margin:-4px 0 8px;">Para a folha de obra vai a soma das horas normais + extra.</p>
-                <div class="form-group"><label for="hs-desc">Registo / descrição do serviço</label><input type="text" id="hs-desc" class="form-control" placeholder="Ex: Instalação de quadro" value="${item ? escapeHTML(item.descricao || '') : ''}"></div>`;
+                <div class="form-group"><label for="hs-desc">Descrição</label><input type="text" id="hs-desc" class="form-control" placeholder="Ex: Instalação de quadro" value="${item ? escapeHTML(item.descricao || '') : ''}"></div>`;
             document.getElementById('modal-titulo').innerText = item ? 'Editar Horas de Serviço' : 'Novas Horas de Serviço';
             document.getElementById('btn-guardar-texto').innerText = item ? 'Atualizar' : 'Guardar';
             abrirModal('560px');
@@ -2808,8 +2734,9 @@
                 const artigo = (dadosCadastrados['Artigos'] || []).find(a => a.id === document.getElementById('hs-artigo').value);
                 if (!obra || horas <= 0) { mostrarAlertaCustomizado('Selecione a obra e indique as horas (normais e/ou extra).', 'Atenção'); return; }
                 if (!artigo) { mostrarAlertaCustomizado('Selecione o funcionário (artigo da categoria Serviço Prestado).', 'Atenção'); return; }
+                if (!document.getElementById('hs-registo').value.trim()) { mostrarAlertaCustomizado('Indique o registo.', 'Atenção'); return; }
                 const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
-                const dados = { obraId, obraNome: `${obra.clienteNome} - ${obra.descricao}`, clienteId: obra.clienteId, artigoId: artigo.id, artigoCodigo: artigo.codigo || '', artigoDescricao: artigo.descricao || '', data: document.getElementById('hs-data').value || hojeISO(), horasNormais: normais, horasExtra: extra, horas, precoHora: parseFloat(document.getElementById('hs-preco').value) || 0, descricao: document.getElementById('hs-desc').value.trim(), atualizadoEm: new Date().toISOString() };
+                const dados = { obraId, obraNome: `${obra.clienteNome} - ${obra.descricao}`, clienteId: obra.clienteId, artigoId: artigo.id, artigoCodigo: artigo.codigo || '', artigoDescricao: artigo.descricao || '', data: document.getElementById('hs-data').value || hojeISO(), horasNormais: normais, horasExtra: extra, horas, precoHora: parseFloat(document.getElementById('hs-preco').value) || 0, descricao: document.getElementById('hs-desc').value.trim(), registo: document.getElementById('hs-registo').value.trim(), atualizadoEm: new Date().toISOString() };
                 try {
                     if (item) await updateDoc(doc(db, 'Horas de Serviço', item.id), dados); else { dados.criadoEm = new Date().toISOString(); await addDoc(collection(db, 'Horas de Serviço'), dados); }
                     mostrarAlertaCustomizado('Horas registadas na folha de obra!', 'Sucesso'); fecharModal();
@@ -3329,15 +3256,44 @@ tbody tr:nth-child(even){background:#fafafa}
                 return { ...it, jaDevolvida: ja, disponivel: it.quantidade - ja };
             });
             devolucaoContextoTemp = { colecaoOrigem: colecao, docId, origemNumero: origem.numero, entidadeId, entidadeNome: origem[cfg.campoEntidadeNome] || '', linhas };
-            let html = `<table class="inner-table"><tr><th>Artigo</th><th>Qtd Original</th><th>Já Devolvida</th><th>Preço/Custo Unit.</th><th>Qtd a Devolver</th></tr>`;
+            let html = `<table class="inner-table"><tr><th>Artigo</th><th>Qtd Original</th><th>Já Devolvida</th><th>Preço/Custo Unit.</th><th>Qtd a Devolver</th><th>Subtotal</th></tr>`;
             linhas.forEach((it, idx) => {
                 html += `<tr><td>${escapeHTML(it.codigo)} - ${escapeHTML(descricaoItem(it))}</td><td>${it.quantidade}</td><td>${it.jaDevolvida}</td><td>${formatMoeda(it.precoUnit)}</td>
-                    <td><input type="number" class="form-control" id="devolver-qtd-${idx}" min="0" max="${it.disponivel}" value="0" style="width:90px;" ${it.disponivel === 0 ? 'disabled' : ''}></td></tr>`;
+                    <td><input type="number" class="form-control" id="devolver-qtd-${idx}" min="0" max="${it.disponivel}" value="0" style="width:80px;" oninput="atualizarTotaisDevolucao()" ${it.disponivel === 0 ? 'disabled' : ''}></td><td id="devolver-sub-${idx}">${formatMoeda(0)}</td></tr>`;
             });
             html += `</table>`;
             if (linhas.every(l => l.disponivel === 0)) html += `<p style="color:var(--text-muted); font-size:0.85rem; margin-top:8px;">Todos os artigos deste documento já foram devolvidos.</p>`;
-            html += `<div class="form-group" style="max-width:180px; margin-top:12px;"><label>Desconto (%)</label><input type="number" id="devolucao-desconto" class="form-control" min="0" max="100" step="0.01" value="${Number(origem.desconto) || 0}"></div>`;
+            html += `<div class="dev-resumo"><div class="form-group" style="max-width:180px;"><label>Desconto (%)</label><input type="number" id="devolucao-desconto" class="form-control" min="0" max="100" step="0.01" value="${Number(origem.desconto) || 0}" oninput="atualizarTotaisDevolucao()"></div><div class="dev-totais" id="devolucao-totais"></div></div>`;
             areaItens.innerHTML = html;
+            atualizarTotaisDevolucao();
+        }
+        window.atualizarTotaisDevolucao = function() {
+            if (!devolucaoContextoTemp) return;
+            let sub = 0;
+            devolucaoContextoTemp.linhas.forEach((it, i) => {
+                const q = Math.min(it.disponivel, Math.max(0, parseInt(document.getElementById(`devolver-qtd-${i}`)?.value) || 0));
+                const v = q * it.precoUnit * (1 - (Number(it.desconto) || 0) / 100); sub += v;
+                const td = document.getElementById(`devolver-sub-${i}`); if (td) td.innerText = formatMoeda(v);
+            });
+            const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('devolucao-desconto')?.value) || 0));
+            const box = document.getElementById('devolucao-totais');
+            if (box) box.innerHTML = `<div><span>Subtotal</span><strong>${formatMoeda(sub)}</strong></div><div><span>Desconto (${pct.toLocaleString('pt-PT')}%)</span><span>- ${formatMoeda(sub * pct / 100)}</span></div><div style="font-size:1.05rem; border-top:1px solid var(--border);"><span>Total</span><strong>${formatMoeda(sub * (1 - pct / 100))}</strong></div>`;
+        }
+        // Vendas: ao pesquisar, a caixa de seleção dá lugar a uma tabela de resultados
+        window.pesquisarOrigemVisual = function(chave, termo) {
+            const box = document.getElementById('devolucao-resultados'), campo = document.getElementById('devolucao-doc-campo'), area = document.getElementById('devolucao-itens-area');
+            const termos = normTxt(termo).split(/\s+/).filter(Boolean);
+            campo.style.display = area.style.display = termos.length ? 'none' : '';
+            box.style.display = termos.length ? '' : 'none';
+            if (!termos.length) return;
+            const lista = (opcoesDevolucaoPesquisa[chave] || []).filter(o => { const t = normTxt(`${o.label} ${formatDataPt(o.data)} ${o.artigos}`); return termos.every(p => t.includes(p)); });
+            box.innerHTML = lista.length ? `<table class="inner-table"><tr><th>Documento</th><th>Cliente</th><th>Data</th><th>Artigos</th><th>Total</th></tr>${lista.map(o => `<tr class="clickable-row" tabindex="0" onclick="escolherOrigemDevolucao('${chave}','${o.value}')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.click();}"><td><strong>${escapeHTML(o.numero)}</strong></td><td>${escapeHTML(o.entidade)}</td><td>${formatDataPt(o.data)}</td><td>${escapeHTML(o.artigos)}</td><td>${formatMoeda(o.total)}</td></tr>`).join('')}</table>` : '<p style="color:var(--text-muted);">Nenhum documento encontrado.</p>';
+        }
+        window.escolherOrigemDevolucao = function(chave, valor) {
+            document.getElementById('devolucao-pesquisa').value = '';
+            pesquisarOrigemVisual(chave, '');
+            document.getElementById('devolucao-doc-origem').value = valor;
+            selecionarDocumentoDevolucao(valor, chave);
         }
         const opcoesDevolucaoPesquisa = {};
         window.filtrarDocumentosDevolucao = function(chave, termo) {
@@ -3402,11 +3358,12 @@ tbody tr:nth-child(even){background:#fafafa}
                     devolucaoContextoTemp = null;
                     // Só documentos com cliente/fornecedor podem gerar crédito
                     const origens = listaDocumentosCombinados(cfg.origemColecoes).filter(d => d.status !== 'Anulada' && (!cfg.creditoCollection || d[cfg.campoEntidadeId]));
-                    const opcoes = origens.map(d => ({ value: `${d._colecao}::${d.id}`, label: `${d.numero} - ${d[cfg.campoEntidadeNome] || 'Sem ' + cfg.entidadeLabel} (${formatMoeda(d.total)})` }));
+                    const opcoes = origens.map(d => ({ value: `${d._colecao}::${d.id}`, label: `${d.numero} - ${d[cfg.campoEntidadeNome] || 'Sem ' + cfg.entidadeLabel} (${formatMoeda(d.total)})`, numero: d.numero, entidade: d[cfg.campoEntidadeNome] || '-', data: d.data, total: d.total, artigos: (d.itens || []).map(i => i.codigo).join(', ') }));
                     document.getElementById('dynamic-fields').innerHTML = `
                         <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">${cfg.explicacao}</p>
-                        <div id="devolucao-pesquisa-wrap" class="form-group"><label>Pesquisar documento de origem</label><input type="search" id="devolucao-pesquisa" class="form-control" placeholder="Escreva número, cliente/fornecedor ou valor..." oninput="filtrarDocumentosDevolucao('${chave}', this.value)"></div>
-                        <div class="form-group"><label>Documento de Origem</label><select id="devolucao-doc-origem" class="form-control" onchange="selecionarDocumentoDevolucao(this.value,'${chave}')" required>${opcoesSelectNovo(opcoes, '', 'Selecione o documento de origem...')}</select></div>
+                        <div id="devolucao-pesquisa-wrap" class="form-group"><label>Pesquisar documento de origem</label><input type="search" id="devolucao-pesquisa" class="form-control" autocomplete="off" placeholder="Escreva número, cliente/fornecedor, artigo ou valor..." oninput="${cfg.campoEntidadeId === 'clienteId' ? 'pesquisarOrigemVisual' : 'filtrarDocumentosDevolucao'}('${chave}', this.value)" onkeydown="if(event.key==='Enter') event.preventDefault()"></div>
+                        <div id="devolucao-resultados" class="dev-resultados form-full" style="display:none;"></div>
+                        <div class="form-group form-full" id="devolucao-doc-campo"><label>Documento de Origem</label><select id="devolucao-doc-origem" class="form-control" onchange="selecionarDocumentoDevolucao(this.value,'${chave}')" required>${opcoesSelectNovo(opcoes, '', 'Selecione o documento de origem...')}</select></div>
                         <div id="devolucao-itens-area"></div>
                     `;
                     opcoesDevolucaoPesquisa[chave] = opcoes;
@@ -3672,28 +3629,58 @@ tbody tr:nth-child(even){background:#fafafa}
                 catch (e) { mostrarAlertaCustomizado('Erro ao atualizar o motivo.', 'Erro'); btn.disabled = false; btn.innerText = 'Atualizar'; }
             };
         };
+        let entradasBusca = '';
+        function linhasEntrada() {
+            const arts = dadosCadastrados['Artigos'] || [];
+            return (dadosCadastrados['MovimentosInventario'] || []).filter(m => m.tipo === 'entrada')
+                .sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''))
+                .flatMap(m => (m.itens || (m.codigo ? [m] : [{ quantidade: null, codigo: '', resumo: `${m.totalLinhas || 0} artigo(s), sem detalhe guardado` }])).map(i => {
+                    const a = arts.find(x => x.id === i.artigoId) || arts.find(x => i.codigo && x.codigo === i.codigo);
+                    return { data: m.data, codigo: i.codigo || '', descricao: i.resumo || (a && a.descricao) || '', armazem: i.armazem || '', qtd: i.quantidade, origem: m.origem || 'Entrada manual', nota: m.nota || '' };
+                }));
+        }
+        window.filtrarEntradas = function(v) { entradasBusca = v; atualizarTabelaEntradas(); }
+        function atualizarTabelaEntradas() {
+            const box = document.getElementById('entradas-lista'); if (!box) return;
+            const todas = linhasEntrada(), t = normTxt(entradasBusca).trim();
+            const lista = todas.filter(l => !t || normTxt(`${formatDataPt(l.data)} ${l.codigo} ${l.descricao} ${l.armazem} ${l.origem} ${l.nota}`).includes(t));
+            box.innerHTML = lista.length ? `<div style="overflow-x:auto;"><table class="elegant-table"><thead><tr><th>Data</th><th>Código</th><th>Descrição</th><th>Armazém</th><th>Quantidade</th><th>Origem</th><th>Observação</th></tr></thead><tbody>${lista.map(l => `<tr><td>${formatDataPt(l.data)}</td><td><strong>${escapeHTML(l.codigo || '-')}</strong></td><td>${escapeHTML(l.descricao || '-')}</td><td>${escapeHTML(l.armazem || '-')}</td><td>${l.qtd != null ? `<span class="badge badge-success">+ ${Number(l.qtd)}</span>` : '-'}</td><td>${escapeHTML(l.origem)}</td><td>${escapeHTML(l.nota || '-')}</td></tr>`).join('')}</tbody></table></div>`
+                : `<div style="color:var(--text-muted); text-align:center; padding:40px;">${todas.length ? 'Nenhuma entrada encontrada.' : 'Ainda não há entradas. Clique em <strong>+ Cadastrar</strong> para lançar manualmente ou em <strong>Importar</strong> no topo.'}</div>`;
+        }
         TELAS_ESPECIAIS['Entrada de Inventário'] = {
-            dependeDe: ['MovimentosInventario'],
+            dependeDe: ['MovimentosInventario', 'Artigos'],
             render: function(display) {
-                const lista = dadosCadastrados['MovimentosInventario'].filter(m => m.tipo === 'entrada');
+                const foco = document.activeElement && document.activeElement.id === 'pesq-entradas';
                 display.style.textAlign = 'left'; display.style.padding = '0';
-                let html = `
-                    <div class="view-card" style="text-align:left; margin-bottom: 20px;">
-                        <h3 style="margin-bottom:10px; color: var(--text-dark);">Importar stock antigo (Excel/CSV)</h3>
-                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 14px;">O ficheiro deve ser .csv com as colunas: <strong>codigo,quantidade,armazem</strong>. O stock é somado ao armazém indicado (se a coluna for omitida, usa o primeiro armazém registado). Ideal para lançar de uma vez o stock que já existia antes do sistema.</p>
-                        <input type="file" id="input-csv-entrada" accept=".csv" class="form-control" style="max-width:400px;">
-                        <button class="btn-salvar" style="margin-top:12px;" onclick="processarEntradaInventario()">Importar Ficheiro</button>
-                        <button class="btn-cancelar" style="margin-top:12px;margin-left:8px;" onclick="abrirEntradaManualInventario()">+ Entrada manual</button><button class="btn-cancelar" style="margin-top:12px;margin-left:8px;" onclick="imprimirEntradasInventario()">Imprimir entradas</button>
-                        <div id="resultado-entrada-inventario" style="margin-top:14px; font-size:0.9rem;"></div>
-                    </div>`;
-                if (lista.length > 0) {
-                    html += `<table class="elegant-table"><thead><tr><th>Data</th><th>Artigos Atualizados</th><th>Origem</th></tr></thead><tbody>`;
-                    [...lista].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).forEach(item => { html += `<tr><td>${formatDataPt(item.data)}</td><td>${item.totalLinhas}</td><td>${escapeHTML(item.origem || 'Importação CSV')}</td></tr>`; });
-                    html += `</tbody></table>`;
-                }
-                display.innerHTML = html;
-            }
+                definirAcoesCabecalho([
+                    { rot: 'Importar', titulo: 'Importar ficheiro CSV (codigo; quantidade; armazem)', onclick: "document.getElementById('input-csv-entrada').click()" },
+                    { rot: 'Exportar', titulo: 'Gerar um ficheiro CSV que pode ser importado aqui', onclick: 'exportarInventarioCsv()', icone: 'excel' },
+                    { rot: 'Imprimir', titulo: 'Imprimir as entradas', onclick: 'imprimirEntradasInventario()', icone: 'print' }
+                ]);
+                display.innerHTML = `<input type="file" id="input-csv-entrada" accept=".csv" style="display:none;" onchange="processarEntradaInventario()">
+                    <div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+                        <input type="search" id="pesq-entradas" class="form-control" style="max-width:360px;" placeholder="Pesquisar código, descrição, armazém ou origem..." value="${escapeHTML(entradasBusca)}" oninput="filtrarEntradas(this.value)">
+                        <span style="font-size:.78rem; color:var(--text-muted);">Ficheiro de importação: colunas <strong>codigo; quantidade; armazem</strong>. As quantidades são somadas ao stock.</span>
+                    </div>
+                    <div id="entradas-lista"></div>`;
+                atualizarTabelaEntradas();
+                if (foco) manterFoco('pesq-entradas');
+            },
+            cadastro: function() { abrirEntradaManualInventario(); }
         };
+        window.exportarInventarioCsv = function() {
+            const esc = v => /[";,\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+            const linhas = [];
+            (dadosCadastrados['Artigos'] || []).filter(a => !a.semStock).forEach(a => {
+                const mapa = Object.entries(stockArmazens(a)).filter(([, q]) => Number(q) > 0);
+                if (mapa.length) mapa.forEach(([arm, q]) => linhas.push([a.codigo, q, arm]));
+                else if (Number(a.stock) > 0) linhas.push([a.codigo, a.stock, '']);
+            });
+            if (!linhas.length) { mostrarAlertaCustomizado('Não há stock para exportar.', 'Atenção'); return; }
+            const csv = '\uFEFF' + [['codigo', 'quantidade', 'armazem'], ...linhas].map(l => l.map(esc).join(';')).join('\r\n');
+            const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            link.download = `inventario_${hojeISO()}.csv`; link.click();
+        }
         window.imprimirEntradasInventario = function() {
             const lista = (dadosCadastrados['MovimentosInventario'] || []).filter(m => m.tipo === 'entrada').sort((a,b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
             if (!lista.length) { mostrarAlertaCustomizado('Não há entradas de inventário registadas para imprimir.', 'Atenção'); return; }
@@ -3707,32 +3694,48 @@ tbody tr:nth-child(even){background:#fafafa}
             document.getElementById('modal-titulo').innerText='Entrada manual de inventário'; document.getElementById('btn-guardar-texto').innerText='Registar entrada'; abrirModal('500px');
             salvarEspecialAtual = async function() { const art=(dadosCadastrados['Artigos']||[]).find(a=>a.id===document.getElementById('emi-art').value), arm=document.getElementById('emi-arm').value, qtd=Number(document.getElementById('emi-qtd').value)||0; if(!art||!arm||qtd<=0){mostrarAlertaCustomizado('Selecione artigo, armazém e uma quantidade válida.','Atenção');return;} const btn=document.getElementById('btn-guardar-texto');btn.disabled=true;try{await aplicarMovimentoStock([{artigoId:art.id,armazem:arm,quantidade:qtd}],'entrada');await addDoc(collection(db,'MovimentosInventario'),{tipo:'entrada',totalLinhas:1,origem:'Entrada manual',nota:document.getElementById('emi-nota').value.trim(),artigoId:art.id,codigo:art.codigo,armazem:arm,quantidade:qtd,data:hojeISO(),criadoEm:new Date().toISOString()});fecharModal();mostrarAlertaCustomizado('Entrada de inventário registada e stock atualizado.','Sucesso');}catch(e){mostrarAlertaCustomizado('Erro ao registar a entrada.','Erro');btn.disabled=false;}};
         };
+        function lerLinhaCsv(linha, sep) {
+            const campos = ['']; let aspas = false;
+            for (let i = 0; i < linha.length; i++) {
+                const c = linha[i];
+                if (c === '"') { if (aspas && linha[i + 1] === '"') { campos[campos.length - 1] += '"'; i++; } else aspas = !aspas; }
+                else if (c === sep && !aspas) campos.push('');
+                else campos[campos.length - 1] += c;
+            }
+            return campos.map(v => v.trim());
+        }
         window.processarEntradaInventario = function() {
             const input = document.getElementById('input-csv-entrada');
-            const resultado = document.getElementById('resultado-entrada-inventario');
-            if (!input.files || input.files.length === 0) { mostrarAlertaCustomizado('Selecione um ficheiro .csv primeiro.', 'Atenção'); return; }
+            const ficheiro = input.files && input.files[0];
+            if (!ficheiro) return;
             const reader = new FileReader();
             reader.onload = async function(e) {
-                const linhas = e.target.result.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
-                let atualizados = 0, naoEncontrados = [], importados = [];
+                const linhas = e.target.result.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+                const sep = (linhas[0] || '').includes(';') ? ';' : ',';
+                const validas = [], rejeitadas = [];
                 for (const linha of linhas) {
-                    const [codigo, quantidadeStr, armCsv] = linha.split(',').map(v => (v || '').trim());
+                    const [codigo, quantidadeStr, armCsv] = lerLinhaCsv(linha, sep);
                     if (!codigo || codigo.toLowerCase() === 'codigo') continue;
                     const artigo = dadosCadastrados['Artigos'].find(a => a.codigo === codigo);
                     const qtd = parseInt(quantidadeStr) || 0;
-                    if (!artigo || qtd <= 0) { naoEncontrados.push(codigo); continue; }
-                    await aplicarMovimentoStock([{ artigoId: artigo.id, armazem: (dadosCadastrados['Armazéns'] || []).some(a => a.nome === armCsv) ? armCsv : '', quantidade: qtd }], 'entrada');
-                    importados.push({ artigoId: artigo.id, codigo: artigo.codigo, armazem: (dadosCadastrados['Armazéns'] || []).some(a => a.nome === armCsv) ? armCsv : '', quantidade: qtd });
-                    atualizados++;
+                    if (!artigo || artigo.semStock || qtd <= 0) { rejeitadas.push(codigo); continue; }
+                    validas.push({ artigoId: artigo.id, codigo: artigo.codigo, armazem: (dadosCadastrados['Armazéns'] || []).some(a => a.nome === armCsv) ? armCsv : '', quantidade: qtd });
                 }
-                await addDoc(collection(db, 'MovimentosInventario'), { tipo: 'entrada', itens: importados, totalLinhas: atualizados, origem: input.files[0].name, data: hojeISO(), criadoEm: new Date().toISOString() });
-                resultado.innerHTML = `<span style="color: var(--text-dark); font-weight:600;">${atualizados} artigo(s) atualizado(s) com sucesso.</span>${naoEncontrados.length ? `<br><span style="color: var(--danger);">Códigos não encontrados: ${naoEncontrados.join(', ')}</span>` : ''}`;
+                const nome = ficheiro.name; input.value = '';
+                const aviso = rejeitadas.length ? `\n\nIgnorados (código desconhecido, sem stock ou quantidade inválida): ${rejeitadas.join(', ')}` : '';
+                if (!validas.length) { mostrarAlertaCustomizado('Nenhuma linha válida no ficheiro.' + aviso, 'Atenção'); return; }
+                if (!confirm(`Importar ${validas.length} linha(s)? ${validas.reduce((t, i) => t + i.quantidade, 0)} unidade(s) serão SOMADAS ao stock atual.${aviso}`)) return;
+                try {
+                    for (const i of validas) await aplicarMovimentoStock([i], 'entrada');
+                    await addDoc(collection(db, 'MovimentosInventario'), { tipo: 'entrada', itens: validas, totalLinhas: validas.length, origem: nome, data: hojeISO(), criadoEm: new Date().toISOString() });
+                    mostrarAlertaCustomizado(`${validas.length} linha(s) importada(s) com sucesso.` + aviso, 'Sucesso');
+                } catch (err) { mostrarAlertaCustomizado('Erro durante a importação. Confirme o stock antes de repetir.', 'Erro'); }
             };
-            reader.readAsText(input.files[0]);
+            reader.readAsText(ficheiro);
         }
 
         /* ---- Saída de inventário: registo de tudo o que saiu do stock (vendas, guias, devoluções a fornecedor, quebras) ---- */
-        let saidasFiltro = { de: '', ate: '' };
+        let saidasFiltro = { de: '', ate: '', tipo: '', busca: '' };
         const FONTES_SAIDA = [
             { col: 'Faturas', tipo: 'Fatura', grupo: 'Faturas' },
             { col: 'FaturasSimplificadas', tipo: 'Fatura Simplificada', grupo: 'Faturas Simplificadas' },
@@ -3745,19 +3748,19 @@ tbody tr:nth-child(even){background:#fafafa}
             const mov = [];
             FONTES_SAIDA.forEach(f => {
                 (dadosCadastrados[f.col] || []).forEach(d => {
-                    if (d.semMovimentoStock) return; // faturas de obra: o stock já saiu nas guias de remessa
+                    if (d.semMovimentoStock || d.status === 'Anulada') return; // anuladas repõem o stock; faturas de obra: o stock já saiu nas guias de remessa
                     (d.itens || []).forEach(it => {
                         const qtd = Number(it.quantidade) || 0, vu = Number(it.precoUnit) || 0;
-                        mov.push({ data: d.data || '', criadoEm: d.criadoEm || '', tipo: f.tipo, grupo: f.grupo, doc: d.numero || '', entidade: d.clienteNome || d.entidadeNome || '', codigo: it.codigo || '', categoria: it.categoria || '', armazem: it.armazem || '', qtd, valorUnit: vu, valor: it.subtotal != null ? Number(it.subtotal) : qtd * vu });
+                        mov.push({ data: d.data || '', criadoEm: d.criadoEm || '', tipo: f.tipo, grupo: f.grupo, doc: d.numero || '', entidade: d.clienteNome || d.entidadeNome || '', codigo: it.codigo || '', descricao: descricaoItem(it), categoria: it.categoria || '', armazem: it.armazem || '', qtd, valorUnit: vu, valor: it.subtotal != null ? Number(it.subtotal) : qtd * vu });
                     });
                 });
             });
             (dadosCadastrados['Nota de Quebra'] || []).forEach(q => {
                 const qtd = Number(q.quantidade) || 0;
-                mov.push({ data: q.data || '', criadoEm: q.criadoEm || '', tipo: 'Nota de Quebra' + (q.motivo ? ` (${q.motivo})` : ''), grupo: 'Notas de Quebra', doc: '-', entidade: '', codigo: q.codigo || '', categoria: q.categoria || '', armazem: q.armazem || '', qtd, valorUnit: custoUnitQuebra(q), valor: valorQuebra(q) });
+                mov.push({ data: q.data || '', criadoEm: q.criadoEm || '', tipo: 'Nota de Quebra' + (q.motivo ? ` (${q.motivo})` : ''), grupo: 'Notas de Quebra', doc: '-', entidade: '', codigo: q.codigo || '', descricao: descricaoItem(q), categoria: q.categoria || '', armazem: q.armazem || '', qtd, valorUnit: custoUnitQuebra(q), valor: valorQuebra(q) });
             });
-            const { de, ate } = saidasFiltro;
-            return mov.filter(m => (!de || m.data >= de) && (!ate || m.data <= ate))
+            const { de, ate, tipo, busca } = saidasFiltro, t = normTxt(busca).trim();
+            return mov.filter(m => (!de || m.data >= de) && (!ate || m.data <= ate) && (!tipo || m.grupo === tipo) && (!t || normTxt(`${m.doc} ${m.entidade} ${m.codigo} ${m.descricao}`).includes(t)))
                 .sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.criadoEm || '').localeCompare(a.criadoEm || ''));
         }
         function periodoSaidasTexto() {
@@ -3769,9 +3772,8 @@ tbody tr:nth-child(even){background:#fafafa}
         }
         window.definirFiltroSaidas = function(campo, valor) { saidasFiltro[campo] = valor; atualizarListaSaidas(); }
         window.limparFiltroSaidas = function() {
-            saidasFiltro = { de: '', ate: '' };
-            const a = document.getElementById('saidas-de'), b = document.getElementById('saidas-ate');
-            if (a) a.value = ''; if (b) b.value = '';
+            saidasFiltro = { de: '', ate: '', tipo: '', busca: '' };
+            ['de', 'ate', 'tipo', 'busca'].forEach(c => { const e = document.getElementById('saidas-' + c); if (e) e.value = ''; });
             atualizarListaSaidas();
         }
         function atualizarListaSaidas() {
@@ -3780,18 +3782,28 @@ tbody tr:nth-child(even){background:#fafafa}
             const mov = obterMovimentosSaida();
             const totalQtd = mov.reduce((s, m) => s + m.qtd, 0);
             const totalValor = mov.reduce((s, m) => s + m.valor, 0);
-            const cartao = (titulo, valor) => `<div class="view-card" style="flex:1; min-width:180px; padding:16px 22px; text-align:left; border-left:4px solid var(--primary);"><div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted);">${titulo}</div><div style="font-size:1.5rem; font-weight:800; color:var(--text-dark); margin-top:4px;">${valor}</div></div>`;
-            let html = `<div style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:20px;">${cartao('Movimentos', mov.length)}${cartao('Unidades que saíram', totalQtd)}${cartao('Valor total', formatMoeda(totalValor))}</div>`;
-            if (mov.length === 0) {
-                html += `<div style="color: var(--text-muted); text-align:center; padding:30px;">Nenhuma saída de stock encontrada para este período.</div>`;
-            } else {
-                html += `<table class="elegant-table"><thead><tr><th>Data</th><th>Tipo</th><th>Documento</th><th>Cliente / Fornecedor</th><th>Artigo</th><th>Armazém</th><th>Qtd</th><th>Valor Unit.</th><th>Valor Total</th></tr></thead><tbody>`;
-                mov.forEach(m => {
-                    html += `<tr><td>${formatDataPt(m.data)}</td><td>${escapeHTML(m.tipo)}</td><td>${escapeHTML(m.doc)}</td><td>${escapeHTML(m.entidade || '-')}</td><td>${escapeHTML(m.codigo)} - ${escapeHTML(m.categoria)}</td><td>${escapeHTML(m.armazem || '-')}</td><td>${m.qtd}</td><td>${formatMoeda(m.valorUnit)}</td><td style="font-weight:700;">${formatMoeda(m.valor)}</td></tr>`;
+            const docs = agruparSaidas(mov);
+            const kpi = (t, v) => `<div style="flex:1; min-width:150px; padding:10px 16px; border-left:4px solid var(--primary); background:#f9fafb; border-radius:6px;"><div style="font-size:.7rem; text-transform:uppercase; color:var(--text-muted);">${t}</div><div style="font-size:1.3rem; font-weight:800;">${v}</div></div>`;
+            let html = `<div style="display:flex; gap:12px; flex-wrap:wrap; padding:14px 16px;">${kpi('Documentos', docs.length)}${kpi('Unidades que saíram', totalQtd)}${kpi('Valor total', formatMoeda(totalValor))}</div>`;
+            if (!docs.length) html += `<div style="color:var(--text-muted); text-align:center; padding:30px;">Nenhuma saída de stock encontrada para estes filtros.</div>`;
+            else {
+                html += `<div style="overflow-x:auto;"><table class="elegant-table"><thead><tr><th>Data</th><th>Tipo</th><th>Documento</th><th>Cliente / Fornecedor</th><th>Artigos</th><th>Unidades</th><th>Valor</th></tr></thead><tbody>`;
+                docs.forEach((d, i) => {
+                    html += `<tr class="clickable-row" onclick="toggleLinhaDetalhes('saida-${i}', event)" title="Clique para ver os artigos"><td>${formatDataPt(d.data)}</td><td><span class="badge badge-info">${escapeHTML(d.tipo)}</span></td><td><strong>${escapeHTML(d.doc)}</strong></td><td>${escapeHTML(d.entidade || '-')}</td><td>${d.itens.length}</td><td>${d.qtd}</td><td style="font-weight:700;">${formatMoeda(d.valor)}</td></tr>
+                        <tr id="saida-${i}" class="details-row"><td colspan="7" style="padding:8px 20px;"><table class="inner-table"><tr><th>Código</th><th>Descrição</th><th>Armazém</th><th>Qtd</th><th>Valor unit.</th><th>Total</th></tr>${d.itens.map(m => `<tr><td>${escapeHTML(m.codigo)}</td><td>${escapeHTML(m.descricao)}</td><td>${escapeHTML(m.armazem || '-')}</td><td>${m.qtd}</td><td>${formatMoeda(m.valorUnit)}</td><td>${formatMoeda(m.valor)}</td></tr>`).join('')}</table></td></tr>`;
                 });
-                html += `</tbody></table>`;
+                html += `</tbody></table></div>`;
             }
             cont.innerHTML = html;
+        }
+        function agruparSaidas(mov) {
+            const mapa = new Map();
+            mov.forEach((m, i) => {
+                const k = m.doc === '-' ? 'q' + i : m.tipo + '|' + m.doc;
+                const d = mapa.get(k) || { data: m.data, tipo: m.tipo, doc: m.doc, entidade: m.entidade, itens: [], qtd: 0, valor: 0 };
+                d.itens.push(m); d.qtd += m.qtd; d.valor += m.valor; mapa.set(k, d);
+            });
+            return [...mapa.values()];
         }
         function artigosComStock() {
             return (dadosCadastrados['Artigos'] || []).filter(a => (Number(a.stock) || 0) > 0)
@@ -3825,21 +3837,28 @@ tbody tr:nth-child(even){background:#fafafa}
         TELAS_ESPECIAIS['Saída de inventário'] = {
             dependeDe: ['Artigos', 'Faturas', 'FaturasSimplificadas', 'FaturasRecibo', 'GuiaRemessa', 'NotasCreditoFornecedor', 'NotasDevolucaoFornecedor', 'Nota de Quebra'],
             render: function(display) {
+                const foco = document.activeElement && document.activeElement.id === 'saidas-busca';
                 display.style.textAlign = 'left'; display.style.padding = '0';
+                finSemCadastrar();
                 definirAcoesCabecalho([
-                    { rot: 'Excel', titulo: 'Exportar as saídas para Excel', onclick: 'exportarSaidasExcel()', icone: 'excel' },
-                    { rot: 'Imprimir', titulo: 'Imprimir as saídas', onclick: 'imprimirSaidas()', icone: 'print' },
-                    { rot: 'Stock (Excel)', titulo: 'Descarregar artigos em stock: código, descrição e quantidade', onclick: 'exportarStockExcel()', icone: 'excel' },
-                    { rot: 'Stock (PDF)', titulo: 'Lista de artigos com stock para imprimir ou PDF', onclick: 'imprimirStockLista()', icone: 'pdf' }
+                    { rot: 'PDF / Imprimir', titulo: 'Relatório das saídas filtradas', onclick: 'imprimirSaidas()', icone: 'pdf' },
+                    { rot: 'Excel', titulo: 'Exportar as saídas filtradas', onclick: 'exportarSaidasExcel()', icone: 'excel' },
+                    { rot: 'Stock (Excel)', titulo: 'Artigos em stock: código, descrição e quantidade', onclick: 'exportarStockExcel()', icone: 'excel' },
+                    { rot: 'Stock (PDF)', titulo: 'Lista de artigos com stock', onclick: 'imprimirStockLista()', icone: 'pdf' }
                 ]);
+                const tipos = [...FONTES_SAIDA.map(f => f.grupo), 'Notas de Quebra'];
+                const campo = (id, rot, html, larg) => `<div class="form-group" style="margin:0; ${larg || ''}"><label for="saidas-${id}">${rot}</label>${html}</div>`;
                 display.innerHTML = `
-                    <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:20px;">
-                        <div class="form-group" style="margin:0;"><label for="saidas-de">De</label><input type="date" id="saidas-de" class="form-control" value="${saidasFiltro.de}" onchange="definirFiltroSaidas('de', this.value)"></div>
-                        <div class="form-group" style="margin:0;"><label for="saidas-ate">Até</label><input type="date" id="saidas-ate" class="form-control" value="${saidasFiltro.ate}" onchange="definirFiltroSaidas('ate', this.value)"></div>
+                    <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--border);">
+                        ${campo('busca', 'Pesquisar', `<input type="search" id="saidas-busca" class="form-control" placeholder="Documento, nome ou artigo..." value="${escapeHTML(saidasFiltro.busca)}" oninput="definirFiltroSaidas('busca', this.value)">`, 'flex:1; min-width:220px;')}
+                        ${campo('tipo', 'Tipo de saída', `<select id="saidas-tipo" class="form-control" onchange="definirFiltroSaidas('tipo', this.value)"><option value="">Todos</option>${tipos.map(t => `<option ${saidasFiltro.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
+                        ${campo('de', 'De', `<input type="date" id="saidas-de" class="form-control" value="${saidasFiltro.de}" onchange="definirFiltroSaidas('de', this.value)">`)}
+                        ${campo('ate', 'Até', `<input type="date" id="saidas-ate" class="form-control" value="${saidasFiltro.ate}" onchange="definirFiltroSaidas('ate', this.value)">`)}
                         <button class="btn-cancelar" onclick="limparFiltroSaidas()">Limpar</button>
                     </div>
                     <div id="saidas-lista"></div>`;
                 atualizarListaSaidas();
+                if (foco) manterFoco('saidas-busca');
             }
         };
         window.exportarSaidasExcel = function() {
@@ -3890,67 +3909,21 @@ tbody tr:nth-child(even){background:#fafafa}
             const mov = obterMovimentosSaida();
             if (mov.length === 0) { mostrarAlertaCustomizado('Não há saídas de stock para imprimir.', 'Atenção'); return; }
             const emp = dadosEmpresa || {};
-            const logoUrl = new URL('favicon.png', window.location.href).href;
             const totalQtd = mov.reduce((s, m) => s + m.qtd, 0), totalValor = mov.reduce((s, m) => s + m.valor, 0);
-            let linhas = '';
-            mov.forEach(m => {
-                linhas += `<tr><td>${formatDataPt(m.data)}</td><td><span class="tag">${escapeHTML(m.tipo)}</span></td><td>${escapeHTML(m.doc)}</td><td>${escapeHTML(m.entidade || '-')}</td><td>${escapeHTML(m.codigo)} — ${escapeHTML(m.categoria)}</td><td>${escapeHTML(m.armazem || '-')}</td><td class="r">${m.qtd}</td><td class="r">${formatMoeda(m.valorUnit)}</td><td class="r"><strong>${formatMoeda(m.valor)}</strong></td></tr>`;
-            });
-            const linhaEmp1 = `${escapeHTML(emp.nome || '')}${emp.nif ? ' · NIF ' + escapeHTML(emp.nif) : ''}`;
-            const linhaEmp2 = `${escapeHTML(emp.morada || '')}${emp.codigoPostal ? ', ' + escapeHTML(emp.codigoPostal) : ''}`;
-            const linhaEmp3 = `${escapeHTML(emp.telefone || '')}${emp.email ? (emp.telefone ? ' · ' : '') + escapeHTML(emp.email) : ''}`;
-            const html = `<!DOCTYPE html><html lang="pt-PT"><head><meta charset="UTF-8"><title>Saídas de Inventário</title>
-<style>
-@page{size:A4 landscape;margin:8mm}
-*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
-body{background:#e5e7eb;color:#111827;padding:24px}
-.page{background:#fff;max-width:1100px;margin:0 auto;padding:24px 28px;box-shadow:0 10px 30px rgba(0,0,0,.12);border-radius:6px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #F5A623;padding-bottom:20px}
-.brand{display:flex;gap:14px;align-items:center}
-.brand img{width:62px;height:62px;object-fit:contain}
-.brand h1{font-size:1.6rem;font-weight:800;letter-spacing:.5px}.brand h1 span{color:#F5A623}
-.brand p{font-size:.8rem;color:#6b7280;line-height:1.5}
-.titulo{text-align:right}.titulo h2{font-size:1.7rem;font-weight:300;letter-spacing:3px;color:#1a1a1a;text-transform:uppercase}
-.titulo p{font-size:.85rem;color:#6b7280;margin-top:4px}.titulo strong{color:#111827}
-.resumo{display:flex;gap:16px;margin:26px 0 22px}
-.box{flex:1;background:#f9fafb;border-left:4px solid #F5A623;border-radius:4px;padding:12px 18px}
-.box h3{font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:4px}
-.box p{font-size:1.35rem;font-weight:800;color:#111827}
-table{width:100%;border-collapse:collapse}
-thead th{background:#1a1a1a;color:#fff;font-size:.68rem;text-transform:uppercase;letter-spacing:.8px;padding:10px;text-align:left}
-thead th.r,td.r{text-align:right}
-td{padding:6px 7px;border-bottom:1px solid #e5e7eb;font-size:.74rem}
-tbody tr:nth-child(even){background:#fafafa}
-tr{page-break-inside:avoid}thead{display:table-header-group}
-.tag{display:inline-block;background:#fff4e0;color:#9a5b00;border-radius:999px;padding:2px 10px;font-size:.72rem;font-weight:600;white-space:nowrap}
-.total{display:flex;justify-content:flex-end;gap:14px;margin-top:20px}
-.total div{background:#1a1a1a;color:#fff;border-radius:6px;padding:12px 24px;text-align:right}
-.total small{display:block;font-size:.65rem;letter-spacing:1px;text-transform:uppercase;color:#F5A623}
-.total strong{font-size:1.35rem}
-.rodape{margin-top:26px;text-align:center;font-size:.75rem;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:14px}
-.acoes{max-width:1100px;margin:0 auto 16px;display:flex;justify-content:flex-end}
-.acoes button{background:#F5A623;border:none;color:#111827;font-weight:700;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:.95rem}
-@media print{body{background:#fff;padding:0}.page{box-shadow:none;max-width:none;padding:0;border-radius:0}.acoes{display:none}}
-    </style></head><body>
-<div class="acoes"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>
-<div class="page">
- <div class="top">
-  <div class="brand"><img src="${logoUrl}" alt="" onerror="this.style.display='none'"><div><h1>TECNO<span>WATT</span></h1><p>${linhaEmp1}</p><p>${linhaEmp2}</p><p>${linhaEmp3}</p></div></div>
-  <div class="titulo"><h2>Saídas de Inventário</h2><p>Período: <strong>${escapeHTML(periodoSaidasTexto())}</strong></p><p>Emitido em: <strong>${formatDataPt(hojeISO())}</strong></p></div>
- </div>
- <div class="resumo">
-  <div class="box"><h3>Movimentos</h3><p>${mov.length}</p></div>
-  <div class="box"><h3>Unidades que saíram</h3><p>${totalQtd}</p></div>
-  <div class="box"><h3>Valor total</h3><p>${formatMoeda(totalValor)}</p></div>
- </div>
- <table><thead><tr><th>Data</th><th>Tipo</th><th>Documento</th><th>Cliente / Fornecedor</th><th>Artigo</th><th>Armazém</th><th class="r">Qtd.</th><th class="r">Valor Unit.</th><th class="r">Valor Total</th></tr></thead><tbody>${linhas}</tbody></table>
- <div class="total"><div><small>Total de unidades</small><strong>${totalQtd}</strong></div><div><small>Valor total</small><strong>${formatMoeda(totalValor)}</strong></div></div>
- <div class="rodape">Registo de todas as saídas de stock · TECNOWATT</div>
-</div></body></html>`;
-            const janela = window.open('', '_blank');
-            if (!janela) { mostrarAlertaCustomizado('O navegador bloqueou a nova janela. Permita pop-ups para este site e tente novamente.', 'Atenção'); return; }
-            janela.document.write(html);
-            janela.document.close();
+            const docs = agruparSaidas(mov), tipos = {};
+            docs.forEach(d => { const g = tipos[d.itens[0].grupo] || (tipos[d.itens[0].grupo] = { n: 0, q: 0, v: 0 }); g.n++; g.q += d.qtd; g.v += d.valor; });
+            const grupos = docs.map(d => `<tbody class="grp"><tr class="cab"><td colspan="5"><b>${escapeHTML(d.doc === '-' ? d.tipo : d.tipo + ' ' + d.doc)}</b> · ${formatDataPt(d.data)}${d.entidade ? ' · ' + escapeHTML(d.entidade) : ''}</td><td class="r"><b>${formatMoeda(d.valor)}</b></td></tr>${d.itens.map(m => `<tr><td>${escapeHTML(m.codigo)}</td><td>${escapeHTML(m.descricao)}</td><td>${escapeHTML(m.armazem || '-')}</td><td class="r">${m.qtd}</td><td class="r">${formatMoeda(m.valorUnit)}</td><td class="r">${formatMoeda(m.valor)}</td></tr>`).join('')}</tbody>`).join('');
+            abrirPreVisualizacao(`<!DOCTYPE html><html lang="pt-PT"><head><meta charset="utf-8"><title>Saídas de Inventário</title><style>
+                @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0;padding:28px;font-size:11px;background:#fff}
+                .topo{display:flex;justify-content:space-between;border-bottom:3px solid #F5A623;padding-bottom:10px;margin-bottom:14px}h1{font-size:19px;margin:0 0 4px}h2{font-size:12px;margin:18px 0 4px}
+                table{width:100%;border-collapse:collapse;table-layout:fixed}th{text-align:left;border-bottom:2px solid #111;padding:5px 4px}td{padding:4px;border-bottom:1px solid #e5e7eb;overflow-wrap:anywhere;vertical-align:top}
+                .r{text-align:right}.cab td{background:#f3f4f6;border-top:10px solid #fff;padding:6px 4px}tbody.grp{break-inside:avoid}thead{display:table-header-group}
+                .total td{border-top:2px solid #111;border-bottom:0;font-weight:bold;font-size:12px}@media print{body{padding:0}}
+                </style></head><body>
+                <div class="topo"><div><h1>Saídas de Inventário</h1>Período: <b>${escapeHTML(periodoSaidasTexto())}</b>${saidasFiltro.tipo ? ' · ' + escapeHTML(saidasFiltro.tipo) : ''}${saidasFiltro.busca ? ' · Pesquisa: ' + escapeHTML(saidasFiltro.busca) : ''}<br>Emitido em ${formatDataPt(hojeISO())}</div><div class="r"><b>${escapeHTML(emp.nome || emp.empresa || 'TECNOWATT')}</b>${emp.nif ? '<br>NIF ' + escapeHTML(emp.nif) : ''}${emp.morada ? '<br>' + escapeHTML(emp.morada) : ''}</div></div>
+                <h2>Resumo</h2><table><thead><tr><th style="width:52%">Tipo de saída</th><th class="r">Documentos</th><th class="r">Unidades</th><th class="r">Valor</th></tr></thead><tbody>${Object.entries(tipos).map(([k, g]) => `<tr><td>${escapeHTML(k)}</td><td class="r">${g.n}</td><td class="r">${g.q}</td><td class="r">${formatMoeda(g.v)}</td></tr>`).join('')}<tr class="total"><td>TOTAL</td><td class="r">${docs.length}</td><td class="r">${totalQtd}</td><td class="r">${formatMoeda(totalValor)}</td></tr></tbody></table>
+                <h2>Detalhe por documento</h2><table><colgroup><col style="width:15%"><col style="width:35%"><col style="width:16%"><col style="width:8%"><col style="width:12%"><col style="width:14%"></colgroup><thead><tr><th>Código</th><th>Descrição</th><th>Armazém</th><th class="r">Qtd.</th><th class="r">Unit.</th><th class="r">Total</th></tr></thead>${grupos}</table>
+                </body></html>`, 'Saidas_de_Inventario');
         }
 
         /* ---- Motor genérico para dados mestre simples (Configurações) ---- */
@@ -5749,28 +5722,23 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
                     `;
                 }
             } else if (abaAtual === 'Artigos Fabricados') {
-                let opcoesArtigos = `<option value="">Buscar pelo Código ou Descrição...</option>`;
-                dadosCadastrados['Artigos'].forEach(art => {
-                    opcoesArtigos += `<option value="${art.id}">${escapeHTML(textoArtigo(art))}</option>`;
-                });
-
-                html = `
-                    <div class="form-group">
-                        <label for="select-artigo-bundle">Adicionar Artigo ao Conjunto</label>
-                        <input type="search" id="busca-artigo-bundle" class="form-control" placeholder="Pesquisar por código, descrição ou categoria..." oninput="filtrarSelectBundle(this.value)" style="margin-bottom:6px;">
-                        <select id="select-artigo-bundle" class="form-control" onchange="mostrarPrecosBundle(this.value)">
-                            ${opcoesArtigos}
-                        </select>
+                const cats = (dadosCadastrados['Categorias'] || []).map(c => `<option value="${escapeHTML(c.material || '')}" ${item && item.categoria === c.material ? 'selected' : ''}>${escapeHTML(c.material || '')}</option>`).join('');
+                html = `<div class="form-full">
+                    <div class="conj-topo">
+                        <div class="form-group"><label for="codigo-conjunto-input">Código</label><input type="text" id="codigo-conjunto-input" class="form-control" placeholder="Ex: KIT-001" value="${escapeHTML(window._codConjEdit || '')}"></div>
+                        <div class="form-group"><label for="nome-conjunto-input">Descrição</label><input type="text" id="nome-conjunto-input" class="form-control" placeholder="Ex: Kit Cobre Básico" value="${escapeHTML(nomeConjuntoSendoEditado || '')}"></div>
+                        <div class="form-group"><label for="categoria-conjunto-input">Categoria</label><select id="categoria-conjunto-input" class="form-control"><option value="">Selecione...</option>${cats}</select></div>
                     </div>
-                    <div id="area-precos-bundle"></div>
-                    <div id="area-lista-bundle" style="margin-top: 20px;"></div>
-                `;
+                    <div class="conj-corpo">
+                        <div><input type="search" id="busca-artigo-bundle" class="form-control" autocomplete="off" placeholder="Pesquisar código, descrição ou categoria..." oninput="filtrarListaBundle(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); const p=document.querySelector('#lista-artigos-bundle .conj-item'); if(p) p.click();}" style="margin-bottom:8px;"><div class="conj-rolo" id="lista-artigos-bundle"></div></div>
+                        <div><div style="font-weight:700; font-size:.85rem; height:32px; display:flex; align-items:center; margin-bottom:8px;">Artigos no conjunto</div><div class="conj-rolo" id="area-lista-bundle"></div><div id="total-bundle" style="text-align:right; font-weight:800; margin-top:8px;"></div></div>
+                    </div></div>`;
             }
             container.innerHTML = html;
 
             if (abaAtual === 'Artigos' && item) { for(let i=1; i<=5; i++) calcularPrecoFinal(i); }
             if (abaAtual === 'Artigos' && item && item.semStock) alternarSemStock(true);
-            if (abaAtual === 'Artigos Fabricados') { renderListaBundle(); }
+            if (abaAtual === 'Artigos Fabricados') { filtrarListaBundle(''); renderListaBundle(); }
         }
 
         window.acionarCadastro = function() {
@@ -5898,10 +5866,11 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
             const modal = document.getElementById('modal-cadastro');
             const box = modal.querySelector('.modal-box');
             let larg = parseInt(abaAtual, 10);
-            if (abaAtual === 'Artigos' || abaAtual === 'Artigos Fabricados') larg = 650;
+            if (abaAtual === 'Artigos') larg = 650;
             if (!larg) larg = 500;
             larg = larg >= 700 ? 980 : (larg >= 650 ? 800 : 720); // mais largo = menos alto = letras maiores
             if (document.querySelector('#dynamic-fields .cad-doc') && window.innerWidth >= 1000) larg = 1140; // documentos com artigos: mais largo para nada ficar cortado
+            if (abaAtual === 'Artigos Fabricados') larg = 1100;
             box.style.setProperty('--mw', larg + 'px');
 
             modal.style.display = 'flex';
@@ -5996,10 +5965,9 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
             'modal-exclusao': () => fecharModalExclusao(),
             'modal-perm': () => fecharEditorPerm(),
             'modal-minuta': () => fecharMinuta(),
-            'modal-alerta': () => fecharAlerta(),
-            'modal-nome-conjunto': () => voltarBundle()
+            'modal-alerta': () => fecharAlerta()
         };
-        const CLIQUE_FORA = ['modal-cadastro', 'modal-exclusao', 'modal-alerta', 'modal-perm', 'modal-minuta', 'modal-nome-conjunto'];
+        const CLIQUE_FORA = ['modal-cadastro', 'modal-exclusao', 'modal-alerta', 'modal-perm', 'modal-minuta'];
         // Ao abrir uma destas, as outras da lista fecham sozinhas
         const ABRE_FECHA = ['modal-cadastro', 'modal-exclusao', 'modal-perm', 'modal-minuta'];
         function fecharOverlayPorId(id) {
@@ -6329,10 +6297,18 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         { const tela = TELAS_ESPECIAIS['Controlo de stocks'], base = tela.render;
           tela.dependeDe = [...tela.dependeDe, ...FONTES_MOVIMENTO.map(f => f[0]), 'Nota de Quebra', 'MovimentosInventario', 'Artigos Fabricados'];
           tela.render = function(display) {
-              base(display);
-              display.insertAdjacentHTML('beforeend', `<div style="padding:18px 16px 8px; display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; border-top:2px solid var(--border);"><strong style="flex:1; min-width:180px;">Registo de movimentos</strong><label style="font-size:.75rem;">De<input type="date" class="form-control" value="${movFiltro.de}" onchange="filtrarMovimentosStock('de', this.value)"></label><label style="font-size:.75rem;">Até<input type="date" class="form-control" value="${movFiltro.ate}" onchange="filtrarMovimentosStock('ate', this.value)"></label><button type="button" class="btn-salvar" onclick="imprimirMovimentosStock()">Imprimir movimentos</button></div>` + tabelaMovimentosHtml(movimentosStock(), 'elegant-table'));
+              const foco = document.activeElement && /^pesq-/.test(document.activeElement.id || '') ? document.activeElement.id : null;
+              const abas = `<div class="abas"><button type="button" class="${abaStock === 'stock' ? 'on' : ''}" onclick="mudarAbaStock('stock')">Stock atual</button><button type="button" class="${abaStock === 'mov' ? 'on' : ''}" onclick="mudarAbaStock('mov')">Registo de movimentos</button></div>`;
+              if (abaStock === 'stock') { base(display); display.insertAdjacentHTML('afterbegin', abas); if (foco) manterFoco(foco); return; }
+              display.style.textAlign = 'left'; display.style.padding = '0';
+              definirAcoesCabecalho([{ rot: 'Imprimir', titulo: 'Imprimir movimentos', onclick: 'imprimirMovimentosStock()', icone: 'print' }]);
+              display.innerHTML = abas + barraPesquisaDupla('pesq-stocks', filtroStocks, 'pesquisarStocks', 'Pesquisar por código ou descrição...', 'pesq-stocks-cat', filtroStocksCat, 'pesquisarStocksCat', 'Pesquisar por categoria...')
+                  + `<div style="padding:10px 16px; display:flex; gap:12px; flex-wrap:wrap;"><label style="font-size:.75rem;">De<input type="date" class="form-control" value="${movFiltro.de}" onchange="filtrarMovimentosStock('de', this.value)"></label><label style="font-size:.75rem;">Até<input type="date" class="form-control" value="${movFiltro.ate}" onchange="filtrarMovimentosStock('ate', this.value)"></label></div><div style="overflow-x:auto;">${tabelaMovimentosHtml(movimentosStock(), 'elegant-table')}</div>`;
+              if (foco) manterFoco(foco);
           };
         }
+        let abaStock = 'stock';
+        window.mudarAbaStock = function(a) { abaStock = a; TELAS_ESPECIAIS['Controlo de stocks'].render(document.getElementById('content-display')); };
 
         // Exclusão de documentos torna-se anulação reversível, sem apagar histórico nem financeiro.
 
@@ -6765,142 +6741,6 @@ tr{page-break-inside:avoid}thead{display:table-header-group}
         }
 
         document.addEventListener('DOMContentLoaded', () => { renderDropdownStructure(); });
-
-/* Camada de compatibilidade — Correções finais para teste final */
-(function () {
-    const esc = (v) => typeof escapeHTML === 'function' ? escapeHTML(v == null ? '' : String(v)) : String(v == null ? '' : v);
-    const norm = (v) => typeof normTxt === 'function' ? normTxt(v) : String(v || '').toLowerCase();
-    const money = (v) => typeof formatMoeda === 'function' ? formatMoeda(Number(v) || 0) : `${(Number(v) || 0).toFixed(2)} €`;
-
-    /* Artigos fabricados: resultados visuais e escolha explícita antes de adicionar */
-    const bundleBase = window.filtrarSelectBundle;
-    window.filtrarSelectBundle = function (valor) {
-        const sel = document.getElementById('select-artigo-bundle');
-        if (!sel) return;
-        const termo = norm(valor).trim();
-        const todos = dadosCadastrados['Artigos'] || [];
-        const lista = termo ? todos.filter(a => norm(`${a.codigo || ''} ${a.descricao || ''} ${a.categoria || ''}`).includes(termo)) : todos;
-        sel.innerHTML = `<option value="">${termo ? `${lista.length} resultado(s) — selecione na lista` : 'Buscar pelo Código ou Descrição...'}</option>` + lista.map(a => `<option value="${esc(a.id)}">${esc(textoArtigo(a))}</option>`).join('');
-        let painel = document.getElementById('bundle-smart-results');
-        if (!painel) {
-            const input = document.getElementById('busca-artigo-bundle');
-            painel = document.createElement('div'); painel.id = 'bundle-smart-results';
-            if (input) input.parentElement.insertBefore(painel, sel);
-        }
-        painel.innerHTML = termo ? (lista.length ? lista.map(a => `<button type="button" class="smart-result" onclick="selecionarResultadoBundle('${esc(a.id)}')"><strong>${esc(a.codigo || '')}</strong><span>${esc(a.descricao || a.categoria || '')}</span></button>`).join('') : '<div class="smart-empty">Nenhum artigo encontrado.</div>') : '';
-        if (lista.length === 1 && termo) { sel.value = lista[0].id; window.mostrarPrecosBundle(lista[0].id); }
-        else { const area = document.getElementById('area-precos-bundle'); if (area) area.innerHTML = ''; }
-    };
-    window.selecionarResultadoBundle = function (id) {
-        const sel = document.getElementById('select-artigo-bundle');
-        const input = document.getElementById('busca-artigo-bundle');
-        if (!sel) return;
-        sel.value = id; if (input) input.value = '';
-        const p = document.getElementById('bundle-smart-results'); if (p) p.innerHTML = '';
-        window.mostrarPrecosBundle(id);
-    };
-
-    /* Subtotal em tempo real nas notas/devoluções */
-    const selecionarBase = window.selecionarDocumentoDevolucao;
-    function atualizarSubtotalDevolucao() {
-        const area = document.getElementById('devolucao-itens-area');
-        if (!area) return;
-        let subtotal = 0;
-        area.querySelectorAll('input[id^="devolver-qtd-"]').forEach((el, i) => {
-            const qtd = Number(el.value) || 0;
-            const linha = devolucaoContextoTemp && devolucaoContextoTemp.linhas[i];
-            if (linha) subtotal += qtd * (Number(linha.precoUnit) || 0) * (1 - (Number(linha.desconto) || 0) / 100);
-        });
-        const descEl = document.getElementById('devolucao-desconto');
-        const desc = Math.min(100, Math.max(0, Number(descEl && descEl.value) || 0));
-        const valor = subtotal * (1 - desc / 100);
-        let box = document.getElementById('devolucao-subtotal-dinamico');
-        if (!box) { box = document.createElement('div'); box.id = 'devolucao-subtotal-dinamico'; area.appendChild(box); }
-        box.innerHTML = `<div>Subtotal dos artigos: <strong>${money(subtotal)}</strong></div>${desc ? `<div class="subtotal-desconto">Desconto (${desc.toLocaleString('pt-PT')}%): − ${money(subtotal * desc / 100)}</div>` : ''}<div class="subtotal-total">Total a emitir: ${money(valor)}</div>`;
-    }
-    window.selecionarDocumentoDevolucao = function (valor, chave) {
-        selecionarBase(valor, chave);
-        const area = document.getElementById('devolucao-itens-area');
-        if (!area) return;
-        area.addEventListener('input', atualizarSubtotalDevolucao, { once: true });
-        area.addEventListener('change', atualizarSubtotalDevolucao, { once: true });
-        area.querySelectorAll('input').forEach(el => { el.addEventListener('input', atualizarSubtotalDevolucao); el.addEventListener('change', atualizarSubtotalDevolucao); });
-        atualizarSubtotalDevolucao();
-    };
-
-    /* Pesquisa inteligente com resultados clicáveis nas notas/devoluções */
-    const filtrarBase = window.filtrarDocumentosDevolucao;
-    window.filtrarDocumentosDevolucao = function (chave, termo) {
-        const sel = document.getElementById('devolucao-doc-origem');
-        const wrap = document.getElementById('devolucao-pesquisa-wrap');
-        if (!sel) return;
-        const t = norm(termo).trim();
-        const lista = (opcoesDevolucaoPesquisa[chave] || []).filter(o => !t || norm(o.label).includes(t));
-        let painel = document.getElementById('devolucao-resultados-visuais');
-        if (!painel) { painel = document.createElement('div'); painel.id = 'devolucao-resultados-visuais'; if (wrap) wrap.appendChild(painel); }
-        if (!t) { sel.style.display = ''; painel.innerHTML = ''; return; }
-        sel.style.display = 'none';
-        painel.innerHTML = lista.length ? lista.map(o => `<button type="button" class="smart-result" onclick="selecionarResultadoDevolucao('${esc(o.value)}','${esc(chave)}')"><strong>${esc(o.label.split(' - ')[0])}</strong><span>${esc(o.label.substring(o.label.indexOf(' - ') + 3))}</span></button>`).join('') : '<div class="smart-empty">Nenhum documento encontrado.</div>';
-    };
-    window.selecionarResultadoDevolucao = function (valor, chave) {
-        const sel = document.getElementById('devolucao-doc-origem');
-        const input = document.getElementById('devolucao-pesquisa');
-        if (sel) { sel.style.display = ''; sel.value = valor; window.selecionarDocumentoDevolucao(valor, chave); }
-        if (input) input.value = '';
-        const p = document.getElementById('devolucao-resultados-visuais'); if (p) p.innerHTML = '';
-    };
-
-    /* Abas de Horas: uma visão por vez */
-    const hsBase = TELAS_ESPECIAIS['Horas de Serviço'].render;
-    let hsAba = 'controlo';
-    window.mudarAbaHorasCompat = function (aba) { hsAba = aba; TELAS_ESPECIAIS['Horas de Serviço'].render(document.getElementById('content-display')); };
-    TELAS_ESPECIAIS['Horas de Serviço'].render = function (display) {
-        hsBase(display);
-        const filhos = [...display.children];
-        const h1 = filhos.findIndex(x => (x.textContent || '').trim().startsWith('Controlo de horas'));
-        const h2 = filhos.findIndex(x => (x.textContent || '').trim() === 'Registos de horas');
-        if (h1 < 0 || h2 < 0) return;
-        const tab = document.createElement('div'); tab.className = 'compat-tabs'; tab.innerHTML = `<button class="${hsAba === 'controlo' ? 'active' : ''}" onclick="mudarAbaHorasCompat('controlo')">Controlo de horas</button><button class="${hsAba === 'registos' ? 'active' : ''}" onclick="mudarAbaHorasCompat('registos')">Registos de horas</button>`;
-        display.insertBefore(tab, display.firstChild);
-        const controlo = [filhos[h1], filhos[h1 + 1]]; const registos = [filhos[h2], filhos[h2 + 1]];
-        controlo.forEach(x => { if (x) x.style.display = hsAba === 'controlo' ? '' : 'none'; });
-        registos.forEach(x => { if (x) x.style.display = hsAba === 'registos' ? '' : 'none'; });
-    };
-
-    /* Abas de controlo e movimentos de stock */
-    const stockBase = TELAS_ESPECIAIS['Controlo de stocks'].render;
-    let stockAba = 'controlo';
-    window.mudarAbaStockCompat = function (aba) { stockAba = aba; TELAS_ESPECIAIS['Controlo de stocks'].render(document.getElementById('content-display')); };
-    TELAS_ESPECIAIS['Controlo de stocks'].render = function (display) {
-        stockBase(display);
-        const movHead = [...display.children].find(x => (x.textContent || '').includes('Registo de movimentos'));
-        if (!movHead) return;
-        const movTable = movHead.nextElementSibling;
-        const before = [...display.children].filter(x => x !== movHead && x !== movTable);
-        const tab = document.createElement('div'); tab.className = 'compat-tabs'; tab.innerHTML = `<button class="${stockAba === 'controlo' ? 'active' : ''}" onclick="mudarAbaStockCompat('controlo')">Controlo de stock</button><button class="${stockAba === 'movimentos' ? 'active' : ''}" onclick="mudarAbaStockCompat('movimentos')">Movimentos</button>`;
-        display.insertBefore(tab, display.firstChild);
-        before.forEach(x => x.style.display = stockAba === 'controlo' ? '' : 'none');
-        movHead.style.display = stockAba === 'movimentos' ? '' : 'none'; if (movTable) movTable.style.display = stockAba === 'movimentos' ? '' : 'none';
-    };
-
-    /* Entrada de inventário: exportar modelo pronto para importação */
-    window.exportarModeloEntradaInventario = function () {
-        const csv = '\ufeffcodigo,quantidade,armazem\nARTIGO-001,1,Armazém 1\n';
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `modelo_entrada_inventario_${hojeISO()}.csv`; a.click();
-    };
-    const entBase = TELAS_ESPECIAIS['Entrada de Inventário'].render;
-    TELAS_ESPECIAIS['Entrada de Inventário'].render = function (display) {
-        entBase(display);
-        definirAcoesCabecalho([{ rot: 'Importar', titulo: 'Importar CSV de entradas', onclick: "document.getElementById('input-csv-entrada')?.click()", icone: 'upload' }, { rot: 'Exportar modelo', titulo: 'Descarregar modelo CSV', onclick: 'exportarModeloEntradaInventario()', icone: 'excel' }, { rot: 'Imprimir', titulo: 'Imprimir entradas', onclick: 'imprimirEntradasInventario()', icone: 'print' }]);
-        const btn = [...display.querySelectorAll('button')].find(b => (b.textContent || '').includes('Entrada manual'));
-        if (btn) { btn.classList.add('btn-cancelar'); btn.style.fontSize = '.78rem'; btn.style.padding = '6px 10px'; }
-    };
-
-    /* Descrição mais clara da ação de orçamento e símbolo distinto de recusa */
-    const html = document.documentElement.innerHTML;
-    // Mantido como marcador para o pós-processamento abaixo quando o script é inserido antes do fechamento.
-})();
-
     </script>
 </body>
 </html>
