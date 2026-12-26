@@ -1088,7 +1088,7 @@
             'Orçamentos': { 'Orçamentos': ['Orçamentos'] },
             'Financeiro': { 'Controlo Financeiro': ['Resumo Financeiro', 'Fluxo de Caixa', 'Lançamentos', 'Categorias Financeiras', 'Métodos de Pagamento', 'Mapa de IVA'], 'Volumes': ['Volume por Cliente', 'Volume por Fornecedor', 'Volume por Vendedor'] },
             'Consultas': { 'Vendas': ['Extrato de Vendas', 'Análise de Vendas', 'Margens de Lucro', 'Mapas de IVA', 'Listagem de Pendentes', 'Histórico de Clientes', 'Listagem de Documentos'], 'Impostos': ['Mapa de encontro do IVA', 'Mapa de Retenções'], 'Compras': ['Extrato de Compras', 'Análise de Compras', 'Mapas IVA', 'Listagem de Pendentes', 'Histórico de Fornecedores', 'Listagem de Documentos'], 'Vendedores': ['Listagem de Pendentes', 'Histórico de Vendedores'] },
-            'Configurações': { 'Empresa e Utilizadores': ['Empresa', 'Subscrição', 'Grupos e Permissões de Utilizadores', 'Utilizadores'], 'Séries e templates': ['Série de Documentos', 'Templates de Identificação'], 'Referências Multibanco': ['Consultar'], 'Outras Configurações': ['Dados Bancários', 'Métodos de pagamento', 'Viaturas'] }
+            'Configurações': { 'Empresa e Utilizadores': ['Empresa', 'Subscrição', 'Grupos e Permissões de Utilizadores', 'Utilizadores'], 'Séries e templates': ['Série de Documentos', 'Templates de Identificação'], 'Referências Multibanco': ['Consultar'], 'Outras Configurações': ['Dados Bancários', 'Viaturas'] }
         };
 
         let categoriaAtiva = 'Dashboard';
@@ -2143,11 +2143,12 @@
         }
         window.anularDocumento = async function(chave, id) {
             const cfg = DOCUMENTOS_REGISTRY[chave], d = (dadosCadastrados[cfg.collection] || []).find(x => x.id === id);
-            if (!d || !confirm(`Anular ${d.numero}? ${cfg.movimentoStock !== 'nenhum' ? 'O stock será reposto/revertido.' : ''}`)) return;
+            const estorno = d ? pagamentosAEstornar(cfg.collection, d) : [];
+            if (!d || !confirm(`Anular ${d.numero}? ${cfg.movimentoStock !== 'nenhum' ? 'O stock será reposto/revertido.' : ''}${avisoEstorno(cfg.collection, d)}`)) return;
             try {
                 await updateDoc(doc(db, cfg.collection, id), { status: 'Anulada', anuladaEm: new Date().toISOString() });
                 await sincronizarHorasFatura(cfg.collection, { numero: d.numero, itens: [] });
-                if (cfg.collection === 'Devoluções Pagamento' && d.pagamento && d.status !== 'Anulada') await registarMovimentoPagamento(d.pagamento, Number(d.valor) || 0, hojeISO(), 'Entrada', `Anulação da devolução ${d.numero}`);
+                await estornarPagamentos(cfg.collection, d, estorno);
                 if (cfg.movimentoStock !== 'nenhum' && !d.semMovimentoStock) await aplicarMovimentoStock(d.itens || [], cfg.movimentoStock === 'saida' ? 'entrada' : 'saida');
                 mostrarAlertaCustomizado('Documento anulado.', 'Sucesso');
             } catch (e) { mostrarAlertaCustomizado('Erro ao anular.', 'Erro'); }
@@ -2278,22 +2279,24 @@
             return h + `</table><div style="font-size:.85rem;margin-top:6px;">Total pago: <strong>${formatMoeda(item.valorPago)}</strong> · Em dívida: <strong>${formatMoeda((Number(item.total) || 0) - (Number(item.valorPago) || 0))}</strong></div></div>`;
         }
         function metodosPagamentoLista() {
-            return [...new Set((dadosCadastrados['Métodos de pagamento'] || []).map(m => String(m.metodo || '').trim()).filter(Boolean))];
+            return [...new Set(contasLista().flatMap(opcoesDaConta))];
         }
         function opcoesMetodoPagamento(atual, comVazio) {
             const lista = metodosPagamentoLista();
-            if (lista.length === 0) return '<option value="">(Sem métodos — configure em Configurações › Métodos de pagamento)</option>';
-            return (comVazio ? '<option value="">-</option>' : '') + lista.map(m => `<option value="${escapeHTML(m)}" ${m === atual ? 'selected' : ''}>${escapeHTML(m)}</option>`).join('');
+            if (lista.length === 0) return '<option value="">(Sem contas — registe em Configurações › Dados Bancários)</option>';
+            const vazio = comVazio ? '<option value="">-</option>' : (lista.includes(atual) ? '' : '<option value="">Selecione a conta...</option>');
+            return vazio + lista.map(m => `<option value="${escapeHTML(m)}" ${m === atual ? 'selected' : ''}>${escapeHTML(m)}</option>`).join('');
         }
         function cfgReciboDe(colecao) {
             return ['FaturasFornecedor','FaturasSimplificadasFornecedor'].includes(colecao) ? ['RecibosFornecedor', 'RF', 'fornecedorId', 'fornecedorNome'] : ['RecibosVenda', 'REC', 'clienteId', 'clienteNome'];
         }
         // Regista um pagamento (total ou parcial), emite o recibo correspondente e dá baixa quando fica tudo pago
-        async function registarMovimentoPagamento(modo, valor, data, tipo, descricao) {
+        async function registarMovimentoPagamento(modo, valor, data, tipo, descricao, contaId) {
             if (!modo || !(valor > 0)) return;
-            const conta = (dadosCadastrados['Métodos de pagamento'] || []).find(x => String(x.metodo || '').trim() === String(modo).trim()) || (dadosCadastrados['Dados Bancários'] || []).find(x => String(x.banco || x.iban || '').trim() === String(modo).trim());
+            const conta = contaDoModo(modo, contaId);
             if (!conta) return;
-            await addDoc(collection(db, 'FinMovimentos'), { contaId: conta.id, contaNome: conta.metodo ? `Caixa: ${conta.metodo}` : `Banco: ${conta.banco || conta.iban || ''}`, tipo, valor:Number(valor), data:data || hojeISO(), descricao, origemAutomatica:true, criadoEm:new Date().toISOString() });
+            const metodo = String(modo).startsWith(conta.nome + ' · ') ? String(modo).slice(conta.nome.length + 3) : '';
+            await addDoc(collection(db, 'FinMovimentos'), { contaId: conta.id, contaNome: conta.nome, metodo, tipo, valor:Number(valor), data:data || hojeISO(), descricao, origemAutomatica:true, criadoEm:new Date().toISOString() });
         }
         async function registarPagamentoDoc(colecaoOrigem, fatura, valor, data, modo, nota) {
             const [colRec, pref, campoId, campoNome] = cfgReciboDe(colecaoOrigem);
@@ -2310,7 +2313,7 @@
             if (quitada) upd.status = 'Pago';
             if (quitada && modo) upd.pagamento = modo;
             await updateDoc(doc(db, colecaoOrigem, fatura.id), upd);
-            await registarMovimentoPagamento(modo, valor, data, colecaoOrigem === 'FaturasFornecedor' ? 'Saída' : 'Entrada', `${colecaoOrigem === 'FaturasFornecedor' ? 'Pagamento a fornecedor' : 'Recebimento'} ${fatura.numero || ''}`);
+            await registarMovimentoPagamento(modo, valor, data, colecaoOrigem.includes('Fornecedor') ? 'Saída' : 'Entrada', `${colecaoOrigem.includes('Fornecedor') ? 'Pagamento a fornecedor' : 'Recebimento'} ${fatura.numero || ''}`);
             return quitada;
         }
         window.registarPagamentoParcial = function(colecao, id) {
@@ -2321,7 +2324,7 @@
                 <div class="form-group"><label>Valor desta prestação (€)</label><input type="number" id="pp-valor" class="form-control" min="0.01" max="${restante.toFixed(2)}" step="0.01" value="${restante.toFixed(2)}"></div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <div class="form-group" style="flex:1; min-width:140px;"><label>Data</label><input type="date" id="pp-data" class="form-control" value="${hojeISO()}"></div>
-                    <div class="form-group" style="flex:1; min-width:140px;"><label>Modo de pagamento</label><select id="pp-modo" class="form-control">${opcoesMetodoPagamento(f.pagamento, false)}</select></div>
+                    <div class="form-group" style="flex:1; min-width:140px;"><label>Conta / método de pagamento</label><select id="pp-modo" class="form-control">${opcoesMetodoPagamento(f.pagamento, false)}</select></div>
                 </div>
                 <div class="form-group"><label>Nota (opcional)</label><input type="text" id="pp-nota" class="form-control" placeholder="Ex: 1.ª prestação"></div>
                 ${anexoPagamentosHtml(f)}`;
@@ -2331,6 +2334,7 @@
             salvarEspecialAtual = async function() {
                 const valor = Math.round((parseFloat(document.getElementById('pp-valor').value) || 0) * 100) / 100;
                 if (valor <= 0 || valor > restante + 0.005) { mostrarAlertaCustomizado(`Indique um valor entre 0,01 € e ${formatMoeda(restante)}.`, 'Atenção'); return; }
+                if (!document.getElementById('pp-modo').value) { mostrarAlertaCustomizado('Selecione a conta que recebe/paga.', 'Atenção'); return; }
                 const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
                 try {
                     const quitada = await registarPagamentoDoc(colecao, f, valor, document.getElementById('pp-data').value || hojeISO(), document.getElementById('pp-modo').value, document.getElementById('pp-nota').value.trim());
@@ -2451,6 +2455,7 @@
                         }
                         const vendObrig = document.getElementById('doc-vendedor');
                         if (vendObrig && !vendObrig.value) { mostrarAlertaCustomizado('Tem de selecionar o vendedor antes de guardar.', 'Atenção'); return; }
+                        if (!docEdit && cfg.statusInicial === 'Pago' && !document.getElementById('doc-pagamento')?.value) { mostrarAlertaCustomizado('Selecione a conta que recebe/paga.', 'Atenção'); return; }
                         const obraTexto = (document.getElementById('doc-obra')?.value || '').trim();
                         if (cfg.campoObra && !obraTexto) { mostrarAlertaCustomizado('Indique qual é a obra (Dados do documento).', 'Atenção'); return; }
                         if (docEdit && horasBloqueadasDoc() > 0 && Math.abs(horasDosItens(itensDocumentoTemp) - horasBloqueadasDoc()) > 0.001) { mostrarAlertaCustomizado('A quantidade de horas já faturadas não pode ser alterada.', 'Atenção'); return; }
@@ -2536,12 +2541,13 @@
                 <p style="font-size:0.9rem; margin-bottom:12px;">${escapeHTML(fatura.numero)} — Total <strong>${formatMoeda(fatura.total)}</strong> · Já pago ${formatMoeda(fatura.valorPago || 0)} · <strong>Valor do recibo ${formatMoeda(restante)}</strong></p>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <div class="form-group" style="flex:1; min-width:140px;"><label>Data</label><input type="date" id="rc-data" class="form-control" value="${hojeISO()}"></div>
-                    <div class="form-group" style="flex:1; min-width:140px;"><label>Método de pagamento</label><select id="rc-modo" class="form-control">${opcoesMetodoPagamento(fatura.pagamento || '', false)}</select></div>
+                    <div class="form-group" style="flex:1; min-width:140px;"><label>Conta / método de pagamento</label><select id="rc-modo" class="form-control">${opcoesMetodoPagamento(fatura.pagamento || '', false)}</select></div>
                 </div>`;
             document.getElementById('modal-titulo').innerText = 'Emitir recibo';
             document.getElementById('btn-guardar-texto').innerText = 'Emitir recibo';
             abrirModal('500px');
             salvarEspecialAtual = async function() {
+                if (!document.getElementById('rc-modo').value) { mostrarAlertaCustomizado('Selecione a conta que recebe/paga.', 'Atenção'); return; }
                 const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
                 try {
                     await registarPagamentoDoc(colecaoOrigem, fatura, restante, document.getElementById('rc-data').value || hojeISO(), document.getElementById('rc-modo').value, '');
@@ -3462,7 +3468,7 @@ tbody tr:nth-child(even){background:#fafafa}
                         <div id="devolucao-resultados" class="lista-res form-full" style="display:none;"></div>
                         <div class="form-group form-full" id="devolucao-doc-campo"><label>Documento de Origem</label><select id="devolucao-doc-origem" class="form-control" onchange="selecionarDocumentoDevolucao(this.value,'${chave}')" required>${opcoesSelectNovo(opcoes, '', 'Selecione o documento de origem...')}</select></div>
                         <div id="devolucao-itens-area"></div>
-                        ${cfg.pedeMetodo ? `<div class="form-group form-full"><label>Método de pagamento da devolução *</label><select id="devolucao-metodo" class="form-control">${metodosPagamentoLista().length ? '<option value="">Selecione o método...</option>' : ''}${opcoesMetodoPagamento('', false)}</select></div>` : ''}
+                        ${cfg.pedeMetodo ? `<div class="form-group form-full"><label>Método de pagamento da devolução *</label><select id="devolucao-metodo" class="form-control">${opcoesMetodoPagamento('', false)}</select></div>` : ''}
                     `;
                     opcoesDevolucaoPesquisa[chave] = opcoes;
                     document.getElementById('modal-titulo').innerText = `Nova(o) ${cfg.singular}`;
@@ -6338,16 +6344,9 @@ tbody tr:nth-child(even){background:#fafafa}
             return total;
         }
         function opcoesContasFinanceiras(atual) {
-            const arr=[];
-            (dadosCadastrados['Dados Bancários']||[]).forEach(x=>arr.push({id:x.id,nome:`Banco: ${x.banco||x.iban||'Conta'}`}));
-            (dadosCadastrados['Métodos de pagamento']||[]).forEach(x=>arr.push({id:x.id,nome:`Caixa: ${x.metodo||'Método'}`}));
-            return '<option value="">Selecione uma conta/caixa...</option>'+arr.map(x=>`<option value="${escapeHTML(x.id)}" ${x.id===atual?'selected':''}>${escapeHTML(x.nome)}</option>`).join('');
+            return '<option value="">Selecione uma conta...</option>'+contasLista().map(x=>`<option value="${escapeHTML(x.id)}" ${x.id===atual?'selected':''}>${escapeHTML(x.nome)}</option>`).join('');
         }
-        function finMovConta(id) { const b=(dadosCadastrados['Dados Bancários']||[]).find(x=>x.id===id); const inicial=Number(b?.saldoInicial||0); return inicial+(dadosCadastrados['FinMovimentos']||[]).filter(x=>x.contaId===id).reduce((t,x)=>t+(x.tipo==='Saída'?-1:1)*Number(x.valor||0),0); }
-        TELAS_ESPECIAIS['Métodos de Pagamento'] = { dependeDe:['Métodos de pagamento','Dados Bancários','FinMovimentos'], render:function(display){
-            finSemCadastrar(); const ms=dadosCadastrados['Métodos de pagamento']||[], bs=dadosCadastrados['Dados Bancários']||[]; const rows=[...bs.map(x=>({id:x.id,nome:`Banco: ${x.banco||x.iban}`,tipo:'Conta bancária'})),...ms.map(x=>({id:x.id,nome:`Caixa: ${x.metodo||''}`,tipo:'Método de pagamento'}))];
-            display.style.textAlign='left'; display.style.padding='0'; display.innerHTML=`<div class="fin-pg"><div class="fin-bar"><div class="fin-nota">As contas e caixas abaixo são os destinos dos lançamentos. O saldo é atualizado pelos movimentos e pelas transferências.</div><button class="btn-salvar" type="button" onclick="finNovoMovimento()">+ Movimento de saldo</button></div>${rows.length?`<table class="fin-tbl esq"><thead><tr><th>Conta / caixa</th><th>Tipo</th><th class="n">Saldo</th><th class="n">Do qual cativo</th><th class="n">Disponível</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${escapeHTML(x.nome)}</td><td>${x.tipo}</td><td class="n"><strong>${formatMoeda(finMovConta(x.id))}</strong></td><td class="n">${formatMoeda(finCativoConta(x.id))}</td><td class="n">${formatMoeda(finMovConta(x.id) - finCativoConta(x.id))}</td></tr>`).join('')}</tbody></table>`:'<div class="fin-vazio">Cadastre contas bancárias ou métodos de pagamento em Configurações.</div>'}</div>`;
-        }, cadastro:function(){ finNovoMovimento(); }};
+        function finMovConta(id) { return saldoDaConta(id); }
         window.finNovoMovimento=function(){ document.getElementById('dynamic-fields').innerHTML=`<div class="form-group"><label>Conta / caixa</label><select id="fm-conta" class="form-control" required>${opcoesContasFinanceiras('')}</select></div><div class="form-group"><label>Tipo</label><select id="fm-tipo" class="form-control"><option>Entrada</option><option>Saída</option></select></div><div class="form-group"><label>Valor (€)</label><input id="fm-valor" class="form-control" type="number" min="0.01" step="0.01" required></div><div class="form-group"><label>Data</label><input id="fm-data" class="form-control" type="date" value="${hojeISO()}"></div><div class="form-group"><label>Descrição</label><input id="fm-desc" class="form-control" type="text"></div>`; document.getElementById('modal-titulo').innerText='Movimento de saldo'; document.getElementById('btn-guardar-texto').innerText='Guardar movimento'; abrirModal('500px'); salvarEspecialAtual=async function(){const conta=document.getElementById('fm-conta');const valor=Number(document.getElementById('fm-valor').value)||0;if(!conta.value||valor<=0){mostrarAlertaCustomizado('Selecione a conta e indique um valor válido.','Atenção');return;}await addDoc(collection(db,'FinMovimentos'),{contaId:conta.value,contaNome:conta.options[conta.selectedIndex].textContent,tipo:document.getElementById('fm-tipo').value,valor,data:document.getElementById('fm-data').value||hojeISO(),descricao:document.getElementById('fm-desc').value,criadoEm:new Date().toISOString()});fecharModal();}; };
         TELAS_ESPECIAIS['Mapa de IVA']={dependeDe:FIN_DEPENDE,render:function(display){finSemCadastrar();finAcoesPdf();const anos=finAnosDisponiveis(finMovsVendas(),finMovsCompras(),dadosCadastrados['FinIva']||[]);const rows=new Array(12).fill(0).map((_,i)=>finIvaAno(finAno,i));const total=rows.reduce((a,b)=>a+b,0);const html=`<div class="fin-pg"><div class="fin-bar"><div class="g">${finSelAno(anos)}</div><button class="btn-salvar" onclick="finNovoAjusteIva()">+ Ajuste mensal</button></div>${finCard('IVA líquido por mês',`<table class="fin-tbl"><thead><tr><th>Mês</th><th>IVA líquido</th></tr></thead><tbody>${rows.map((v,i)=>`<tr><td>${FIN_MESES[i]}</td><td>${formatMoeda(v)}</td></tr>`).join('')}<tr class="tot"><td>Total ${finAno}</td><td>${formatMoeda(total)}</td></tr></tbody></table>`)}<div class="fin-nota">O IVA é gerido nesta página. O resumo financeiro mostra apenas o total e o gráfico associados ao mapa.</div></div>`;display.innerHTML=html;}};
         window.finNovoAjusteIva=function(){document.getElementById('dynamic-fields').innerHTML=`<div class="form-group"><label>Data</label><input id="fi-data" class="form-control" type="date" value="${hojeISO()}"></div><div class="form-group"><label>Valor (€)</label><input id="fi-valor" class="form-control" type="number" step="0.01" required></div><div class="form-group"><label>Tipo</label><select id="fi-tipo" class="form-control"><option value="1">Aumento / receita</option><option value="-1">Redução / despesa</option></select></div><div class="form-group"><label>Descrição</label><input id="fi-desc" class="form-control"></div>`;document.getElementById('modal-titulo').innerText='Ajuste do mapa de IVA';document.getElementById('btn-guardar-texto').innerText='Guardar';abrirModal('500px');salvarEspecialAtual=async function(){const v=Number(document.getElementById('fi-valor').value)||0;if(v<=0){mostrarAlertaCustomizado('Indique um valor válido.','Atenção');return;}await addDoc(collection(db,'FinIva'),{data:document.getElementById('fi-data').value||hojeISO(),valor:v*Number(document.getElementById('fi-tipo').value),descricao:document.getElementById('fi-desc').value,criadoEm:new Date().toISOString()});fecharModal();};};
@@ -6654,7 +6653,7 @@ tbody tr:nth-child(even){background:#fafafa}
                 ${fechada ? `<p class="form-full" style="margin-top:10px;">Obra concluída e faturada em ${escapeHTML(obra.faturaNumero)}. Novos pagamentos são registados na fatura.${falta > 0 ? ` <button type="button" class="btn-cancelar" style="padding:3px 10px;" onclick="registarPagamentoParcial('Faturas', '${obra.faturaId}')">Registar pagamento na fatura</button>` : ''}</p>` : (falta > 0 ? `
                 <div class="form-group" style="margin-top:12px;"><label>Valor recebido (€)</label><input type="number" id="po-valor" class="form-control" min="0.01" max="${falta}" step="0.01"></div>
                 <div class="form-group" style="margin-top:12px;"><label>Data</label><input type="date" id="po-data" class="form-control" value="${hojeISO()}"></div>
-                <div class="form-group"><label>Método de pagamento</label><select id="po-modo" class="form-control">${opcoesMetodoPagamento('', false)}</select></div>
+                <div class="form-group"><label>Conta / método de pagamento</label><select id="po-modo" class="form-control">${opcoesMetodoPagamento('', false)}</select></div>
                 <div class="form-group"><label>Nota (opcional)</label><input type="text" id="po-nota" class="form-control" placeholder="Ex: 1.ª parte"></div>
                 <p class="form-full" style="font-size:.78rem; color:var(--text-muted);">O valor entra já nas contas como <strong>saldo cativo</strong> até a obra ser concluída.</p>` : '')}`;
             document.getElementById('modal-titulo').innerText = `Pagamentos — ${o.numero}`;
@@ -6667,8 +6666,8 @@ tbody tr:nth-child(even){background:#fafafa}
                 const valor = Math.round((parseFloat(document.getElementById('po-valor')?.value) || 0) * 100) / 100;
                 const modo = document.getElementById('po-modo')?.value || '', data = document.getElementById('po-data')?.value || hojeISO();
                 if (valor <= 0 || valor > falta + 0.005) { mostrarAlertaCustomizado(`Indique um valor entre 0,01 € e ${formatMoeda(falta)}.`, 'Atenção'); return; }
-                const conta = (dadosCadastrados['Métodos de pagamento'] || []).find(x => String(x.metodo || '').trim() === modo);
-                if (!conta) { mostrarAlertaCustomizado('Selecione o método de pagamento (crie-o em Configurações › Métodos de pagamento).', 'Atenção'); return; }
+                const conta = contaDoModo(modo);
+                if (!conta) { mostrarAlertaCustomizado('Selecione a conta que recebe (registe-a em Configurações › Dados Bancários).', 'Atenção'); return; }
                 const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
                 try {
                     const ano = new Date().getFullYear();
@@ -6677,7 +6676,7 @@ tbody tr:nth-child(even){background:#fafafa}
                     const pagamentosOrc = [...lista, { valor, data, modo, recibo, nota: document.getElementById('po-nota').value.trim() }];
                     await updateDoc(doc(db, 'Orçamentos', o.id), { pagamentosOrc });
                     o.pagamentosOrc = pagamentosOrc;
-                    await addDoc(collection(db, 'FinMovimentos'), { contaId: conta.id, contaNome: `Caixa: ${conta.metodo}`, tipo: 'Entrada', valor, data, descricao: `Recebimento ${o.numero} (${recibo})`, cativo: true, orcamentoId: o.id, origemAutomatica: true, criadoEm: new Date().toISOString() });
+                    await addDoc(collection(db, 'FinMovimentos'), { contaId: conta.id, contaNome: conta.nome, metodo: modo.startsWith(conta.nome + ' · ') ? modo.slice(conta.nome.length + 3) : '', tipo: 'Entrada', valor, data, descricao: `Recebimento ${o.numero} (${recibo})`, cativo: true, orcamentoId: o.id, origemAutomatica: true, criadoEm: new Date().toISOString() });
                     btn.disabled = false;
                     abrirPagamentosOrcamento(o.id);
                     imprimirPagamentoOrcamento(o.id, pagamentosOrc.length - 1);
@@ -6721,6 +6720,7 @@ tbody tr:nth-child(even){background:#fafafa}
             if (!d) return '';
             if (col === 'Orçamentos' && totalPagoOrc(d) > 0) return 'Este orçamento tem pagamentos registados e não pode ser eliminado.';
             if (col === 'Fichas de Serviço' && totalPagoOrc(orcamentoDaObra(d)) > 0 && !faturaDaObra(d)) return 'Esta obra tem pagamentos recebidos (saldo cativo) e não pode ser anulada.';
+            if ((col === COL_CONTAS || col === COL_METODOS_ANTIGOS) && movimentosContas().some(m => m.contaId === d.id)) return 'Esta conta tem movimentos registados. Use "Juntar" para os passar para outra conta.';
             if (col === 'Horas de Serviço' && hsFaturada(d)) return 'Estas horas já foram faturadas e não podem ser eliminadas.';
             return '';
         }
@@ -6785,7 +6785,7 @@ tbody tr:nth-child(even){background:#fafafa}
                 ${kpiOrc('Valor recusado', formatMoeda(somaOrc(r)), `${r.length} orçamento(s)`, COR_ORC.Recusado)}
                 ${kpiOrc('A aguardar decisão', formatMoeda(somaOrc(a)), `${a.length} orçamento(s)`, COR_ORC['Em Aberto'])}</div>`;
 
-            const percentagens = `<div style="display:flex; gap:22px; align-items:center; flex-wrap:wrap;">${roscaOrc(grupos, lista.length)}<div style="flex:1; min-width:230px;">${tabelaOrc(['Estado', 'Qtd.', '%', 'Valor'], grupos.map(g => `<tr><td><span style="white-space:nowrap;"><b class="orc-ponto" style="background:${COR_ORC[g.estado]};"></b>${ROT_ORC[g.estado]}</span></td><td>${g.lista.length}</td><td><strong>${pctTxt(g.lista.length, lista.length)}</strong></td><td style="white-space:nowrap;">${formatMoeda(somaOrc(g.lista))}</td></tr>`), '')}</div></div>`;
+            const percentagens = `<div class="orc-estados">${roscaOrc(grupos, lista.length)}<ul>${grupos.map(g => `<li><b class="orc-ponto" style="background:${COR_ORC[g.estado]};"></b><div class="n">${ROT_ORC[g.estado]}<div class="orc-sub">${g.lista.length} · ${formatMoeda(somaOrc(g.lista))}</div></div><strong>${pctTxt(g.lista.length, lista.length)}</strong></li>`).join('')}</ul></div>`;
 
             const dinheiro = `<div class="orc-dinheiro">
                 <div><small>Recebido dos clientes</small><strong>${formatMoeda(soma('recebido'))}</strong></div>
@@ -6832,8 +6832,16 @@ tbody tr:nth-child(even){background:#fafafa}
             .orc-kpi .s, .orc-sub { font-size:.78rem; color:var(--text-muted); }
             .orc-card { padding:16px 18px; }
             .orc-card h3 { margin:0 0 12px; font-size:.95rem; }
-            .orc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:14px; }
+            .orc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr)); gap:14px; }
             .orc-tbl { width:100%; }
+            .orc-estados { display:flex; flex-wrap:wrap; gap:18px; align-items:center; justify-content:center; }
+            .orc-estados svg { flex:none; }
+            .orc-estados ul { flex:1 1 200px; min-width:0; list-style:none; margin:0; padding:0; }
+            .orc-estados li { display:flex; align-items:center; gap:4px; padding:10px 0; border-bottom:1px solid var(--border); }
+            .orc-estados li:last-child { border-bottom:0; }
+            .orc-estados li .n { flex:1; min-width:0; font-weight:600; }
+            .orc-estados li .orc-sub { font-weight:400; }
+            .orc-estados li strong { font-size:1.15rem; }
             .orc-btn { padding:5px 10px; font-size:.78rem; display:inline-block; }
             .orc-ponto, .orc-leg b { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
             .orc-meses { display:grid; grid-template-columns:repeat(12,1fr); gap:6px; align-items:end; border-bottom:1px solid var(--border); }
@@ -6860,6 +6868,149 @@ tbody tr:nth-child(even){background:#fafafa}
               display.style.textAlign = 'left'; display.style.padding = '0';
               display.innerHTML = abas + dashboardOrcamentosHtml();
           };
+        }
+
+        /* ================= CONTAS: um só registo para contas e métodos de pagamento ================= */
+        const COL_CONTAS = 'Dados Bancários', COL_METODOS_ANTIGOS = 'Métodos de pagamento';
+        const METODOS_SUGERIDOS = ['Numerário', 'Transferência Bancária', 'MB Way', 'Multibanco', 'Cartão', 'Cheque', 'Débito Direto'];
+        // Inclui os métodos criados no ecrã antigo, para não se perder nenhum registo nem movimento
+        function contasLista() {
+            const contas = (dadosCadastrados[COL_CONTAS] || []).map(x => ({ id: x.id, col: COL_CONTAS, nome: String(x.banco || x.iban || 'Conta').trim(), metodos: x.metodos || [], iban: x.iban || '', saldoInicial: Number(x.saldoInicial) || 0, criadoEm: x.criadoEm || '' }));
+            const antigas = (dadosCadastrados[COL_METODOS_ANTIGOS] || []).map(x => ({ id: x.id, col: COL_METODOS_ANTIGOS, nome: String(x.metodo || 'Método').trim(), metodos: x.metodos || [], iban: x.iban || '', saldoInicial: Number(x.saldoInicial) || 0, criadoEm: x.criadoEm || '' }));
+            return [...contas, ...antigas];
+        }
+        function opcoesDaConta(c) { return c.metodos.length ? c.metodos.map(m => `${c.nome} · ${m}`) : [c.nome]; }
+        function contaDoModo(modo, contaId) {
+            const lista = contasLista(), m = String(modo || '').trim();
+            return (contaId && lista.find(c => c.id === contaId)) || lista.find(c => opcoesDaConta(c).includes(m)) || lista.find(c => c.nome === m || m.startsWith(c.nome + ' · ')) || null;
+        }
+        // Todos os movimentos de dinheiro: recebimentos/pagamentos, ajustes e lançamentos manuais
+        function movimentosContas() {
+            const movs = (dadosCadastrados['FinMovimentos'] || []).map(m => ({ contaId: m.contaId, data: m.data || '', criadoEm: m.criadoEm || '', valor: (m.tipo === 'Saída' ? -1 : 1) * (Number(m.valor) || 0), descricao: m.descricao || 'Movimento de saldo', metodo: m.metodo || '', cativo: !!m.cativo }));
+            const lancs = (dadosCadastrados['FinLancamentos'] || []).map(l => ({ contaId: l.contaId, data: l.data || '', criadoEm: l.criadoEm || '', valor: (l.tipo === 'Receita' ? 1 : -1) * (Number(l.valor) || 0), descricao: `Lançamento: ${l.categoriaNome || ''}${l.subcategoria ? ' / ' + l.subcategoria : ''}${l.descricao ? ' — ' + l.descricao : ''}`, metodo: '', cativo: false }));
+            return [...movs, ...lancs];
+        }
+        function saldoDaConta(id) {
+            const c = contasLista().find(x => x.id === id);
+            return Math.round(((c ? c.saldoInicial : 0) + movimentosContas().filter(m => m.contaId === id).reduce((t, m) => t + m.valor, 0)) * 100) / 100;
+        }
+        const valorSaldo = v => `<strong style="color:${v < -0.004 ? 'var(--danger)' : 'var(--text-dark)'};">${formatMoeda(v)}</strong>`;
+
+        /* ---- Configurações > Dados Bancários ---- */
+        function abrirFormConta(c) {
+            const marcados = c ? c.metodos : [], outros = marcados.filter(m => !METODOS_SUGERIDOS.includes(m));
+            document.getElementById('dynamic-fields').innerHTML = `
+                <div class="form-group"><label for="ct-nome">Nome da conta *</label><input type="text" id="ct-nome" class="form-control" placeholder="Ex: Millennium BCP, Caixa em numerário" value="${c ? escapeHTML(c.nome) : ''}"></div>
+                <div class="form-group"><label for="ct-saldo">Saldo inicial (€) — valor que a conta já tem</label><input type="number" id="ct-saldo" class="form-control" step="0.01" placeholder="0,00" value="${c ? c.saldoInicial : ''}"></div>
+                <div class="form-group"><label>Métodos de pagamento desta conta</label><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:6px;">${METODOS_SUGERIDOS.map(m => `<label style="display:flex; gap:6px; align-items:center; font-weight:500;"><input type="checkbox" class="ct-metodo" value="${escapeHTML(m)}" ${marcados.includes(m) ? 'checked' : ''}> ${m}</label>`).join('')}</div></div>
+                <div class="form-group"><label for="ct-outros">Outros métodos (separados por vírgula)</label><input type="text" id="ct-outros" class="form-control" value="${escapeHTML(outros.join(', '))}"></div>
+                <div class="form-group"><label for="ct-iban">IBAN (opcional)</label><input type="text" id="ct-iban" class="form-control" placeholder="PT50..." value="${c ? escapeHTML(c.iban) : ''}"></div>`;
+            document.getElementById('modal-titulo').innerText = c ? 'Editar conta' : 'Nova conta';
+            document.getElementById('btn-guardar-texto').innerText = c ? 'Atualizar' : 'Guardar';
+            abrirModal('560px');
+            salvarEspecialAtual = async function() {
+                const nome = document.getElementById('ct-nome').value.trim().replace(/\s*·\s*/g, ' - ');
+                if (!nome) { mostrarAlertaCustomizado('Indique o nome da conta.', 'Atenção'); return; }
+                if (contasLista().some(x => (!c || x.id !== c.id) && normTxt(x.nome) === normTxt(nome))) { mostrarAlertaCustomizado('Já existe uma conta com esse nome.', 'Atenção'); return; }
+                const metodos = [...new Set([...[...document.querySelectorAll('.ct-metodo:checked')].map(e => e.value), ...document.getElementById('ct-outros').value.split(',').map(x => x.trim()).filter(Boolean)])];
+                const col = c ? c.col : COL_CONTAS;
+                const dados = { [col === COL_CONTAS ? 'banco' : 'metodo']: nome, metodos, iban: document.getElementById('ct-iban').value.trim(), saldoInicial: Math.round((parseFloat(document.getElementById('ct-saldo').value) || 0) * 100) / 100, atualizadoEm: new Date().toISOString() };
+                const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
+                try {
+                    if (c) await updateDoc(doc(db, col, c.id), dados); else await addDoc(collection(db, col), { ...dados, criadoEm: new Date().toISOString() });
+                    fecharModal();
+                } catch (e) { mostrarAlertaCustomizado('Erro ao guardar.', 'Erro'); btn.disabled = false; btn.innerText = c ? 'Atualizar' : 'Guardar'; }
+            };
+        }
+        // Junta duas contas (ex.: um método antigo dentro da conta bancária) sem perder movimentos nem saldo
+        window.juntarConta = id => exigirSenhaPara('eliminar', () => abrirJuntarConta(id));
+        function abrirJuntarConta(id) {
+            const origem = contasLista().find(c => c.id === id); if (!origem) return;
+            const destinos = contasLista().filter(c => c.id !== id);
+            if (!destinos.length) { mostrarAlertaCustomizado('Crie primeiro a conta que vai receber os movimentos.', 'Atenção'); return; }
+            document.getElementById('dynamic-fields').innerHTML = `<p style="margin-bottom:12px; font-size:.9rem;">Os movimentos e o saldo de <strong>${escapeHTML(origem.nome)}</strong> (${formatMoeda(saldoDaConta(id))}) passam para a conta escolhida, e <strong>${escapeHTML(origem.nome)}</strong> é removida.</p>
+                <div class="form-group"><label for="jt-destino">Juntar à conta</label><select id="jt-destino" class="form-control"><option value="">Selecione a conta...</option>${destinos.map(c => `<option value="${c.id}">${escapeHTML(c.nome)}</option>`).join('')}</select></div>`;
+            document.getElementById('modal-titulo').innerText = 'Juntar contas';
+            document.getElementById('btn-guardar-texto').innerText = 'Juntar';
+            abrirModal('500px');
+            salvarEspecialAtual = async function() {
+                const dest = destinos.find(c => c.id === document.getElementById('jt-destino').value);
+                if (!dest) { mostrarAlertaCustomizado('Selecione a conta de destino.', 'Atenção'); return; }
+                const btn = document.getElementById('btn-guardar-texto'); btn.disabled = true; btn.innerText = 'A guardar...';
+                try {
+                    for (const col of ['FinMovimentos', 'FinLancamentos']) {
+                        for (const m of (dadosCadastrados[col] || []).filter(x => x.contaId === id)) await updateDoc(doc(db, col, m.id), { contaId: dest.id, contaNome: dest.nome });
+                    }
+                    const novos = origem.col === COL_METODOS_ANTIGOS ? [origem.nome, ...origem.metodos] : origem.metodos;
+                    await updateDoc(doc(db, dest.col, dest.id), { metodos: [...new Set([...dest.metodos, ...novos])], saldoInicial: Math.round((dest.saldoInicial + origem.saldoInicial) * 100) / 100 });
+                    await deleteDoc(doc(db, origem.col, id));
+                    fecharModal(); mostrarAlertaCustomizado('Contas juntas.', 'Sucesso');
+                } catch (e) { mostrarAlertaCustomizado('Erro ao juntar as contas.', 'Erro'); btn.disabled = false; btn.innerText = 'Juntar'; }
+            };
+        }
+        TELAS_ESPECIAIS['Dados Bancários'] = {
+            dependeDe: [COL_CONTAS, COL_METODOS_ANTIGOS, 'FinMovimentos', 'FinLancamentos'],
+            render: function(display) {
+                const contas = contasLista();
+                if (!contas.length) { display.style.textAlign = 'center'; display.style.padding = '40px'; display.innerHTML = '<div style="color:var(--text-muted);">Nenhuma conta registada. Clique em <strong>+ Cadastrar</strong> e indique o nome, o valor que já tem e os métodos de pagamento.</div>'; return; }
+                display.style.textAlign = 'left'; display.style.padding = '0';
+                display.innerHTML = `<table class="elegant-table"><thead><tr><th>Conta</th><th>Métodos de pagamento</th><th>IBAN</th><th>Saldo inicial</th><th>Saldo atual</th><th style="width:150px;">Ações</th></tr></thead><tbody>${contas.map(c => `<tr><td><strong>${escapeHTML(c.nome)}</strong></td><td>${escapeHTML(c.metodos.join(', ') || '-')}</td><td>${escapeHTML(c.iban || '-')}</td><td>${formatMoeda(c.saldoInicial)}</td><td>${valorSaldo(saldoDaConta(c.id))}</td><td><div class="action-buttons">${botaoEditarNovo(c.col, c.id)}${contas.length > 1 ? `<button type="button" class="btn-cancelar" style="padding:3px 9px; font-size:.75rem;" title="Juntar esta conta a outra" onclick="juntarConta('${c.id}')">Juntar</button>` : ''}${botaoExcluirNovo(c.col, c.id)}</div></td></tr>`).join('')}</tbody></table>`;
+            },
+            cadastro: function() { abrirFormConta(null); }
+        };
+        EDITAR_ESPECIAL[COL_CONTAS] = function(item) { abrirFormConta(contasLista().find(c => c.id === item.id)); };
+        EDITAR_ESPECIAL[COL_METODOS_ANTIGOS] = function(item) { abrirFormConta(contasLista().find(c => c.id === item.id)); };
+
+        /* ---- Financeiro: saldos e registo de movimentos ---- */
+        let filtroExtrato = { conta: '', mes: '', ano: new Date().getFullYear() };
+        window.filtrarExtrato = function(campo, v) { filtroExtrato[campo] = campo === 'ano' ? Number(v) : v; TELAS_ESPECIAIS['Métodos de Pagamento'].render(document.getElementById('content-display')); };
+        TELAS_ESPECIAIS['Métodos de Pagamento'] = {
+            dependeDe: [COL_CONTAS, COL_METODOS_ANTIGOS, 'FinMovimentos', 'FinLancamentos'],
+            render: function(display) {
+                finSemCadastrar(); finAcoesPdf();
+                display.style.textAlign = 'left'; display.style.padding = '0';
+                const contas = contasLista(), f = filtroExtrato;
+                if (!contas.length) { display.innerHTML = '<div class="fin-pg"><div class="fin-vazio">Registe as suas contas em Configurações › Dados Bancários.</div></div>'; finRelatorio = { titulo: 'Contas', sub: '', nome: 'Contas', corpo: '' }; return; }
+                if (f.conta && !contas.some(c => c.id === f.conta)) f.conta = '';
+                const movs = movimentosContas().sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm.localeCompare(b.criadoEm));
+                const corrente = {}; contas.forEach(c => { corrente[c.id] = c.saldoInicial; });
+                const linhas = movs.filter(m => corrente[m.contaId] !== undefined).map(m => { corrente[m.contaId] += m.valor; return { ...m, saldo: corrente[m.contaId], conta: contas.find(c => c.id === m.contaId).nome }; });
+                const vis = linhas.filter(m => (!f.conta || m.contaId === f.conta) && (!f.ano || finAnoDe(m.data) === f.ano) && (f.mes === '' || finMesDe(m.data) === Number(f.mes))).reverse();
+                const entradas = vis.filter(m => m.valor > 0).reduce((t, m) => t + m.valor, 0), saidas = vis.filter(m => m.valor < 0).reduce((t, m) => t - m.valor, 0);
+                const total = contas.reduce((t, c) => t + saldoDaConta(c.id), 0), cativo = contas.reduce((t, c) => t + finCativoConta(c.id), 0);
+                const tabelaContas = `<table class="fin-tbl esq"><thead><tr><th>Conta</th><th class="n">Saldo inicial</th><th class="n">Saldo atual</th><th class="n">Do qual cativo</th><th class="n">Disponível</th></tr></thead><tbody>${contas.map(c => `<tr><td><strong>${escapeHTML(c.nome)}</strong></td><td class="n">${formatMoeda(c.saldoInicial)}</td><td class="n">${valorSaldo(saldoDaConta(c.id))}</td><td class="n">${formatMoeda(finCativoConta(c.id))}</td><td class="n">${formatMoeda(saldoDaConta(c.id) - finCativoConta(c.id))}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${formatMoeda(contas.reduce((t, c) => t + c.saldoInicial, 0))}</td><td class="n">${formatMoeda(total)}</td><td class="n">${formatMoeda(cativo)}</td><td class="n">${formatMoeda(total - cativo)}</td></tr></tbody></table>`;
+                const tabelaMovs = vis.length ? `<div class="fin-tbl-wrap"><table class="fin-tbl esq"><thead><tr><th>Data</th><th>Conta</th><th>Descrição</th><th class="n">Entrada</th><th class="n">Saída</th><th class="n">Saldo da conta</th></tr></thead><tbody>${vis.map(m => `<tr><td>${formatDataPt(m.data)}</td><td>${escapeHTML(m.conta)}${m.metodo ? `<div class="fin-mut">${escapeHTML(m.metodo)}</div>` : ''}</td><td style="white-space:normal;">${escapeHTML(m.descricao)}${m.cativo ? ' <span class="badge badge-warning">Cativo</span>' : ''}</td><td class="n fin-pos">${m.valor > 0 ? formatMoeda(m.valor) : ''}</td><td class="n fin-neg">${m.valor < 0 ? formatMoeda(-m.valor) : ''}</td><td class="n">${formatMoeda(m.saldo)}</td></tr>`).join('')}<tr class="tot"><td colspan="3">Total do período</td><td class="n">${formatMoeda(entradas)}</td><td class="n">${formatMoeda(saidas)}</td><td></td></tr></tbody></table></div>` : '<div class="fin-vazio">Sem movimentos para os filtros escolhidos.</div>';
+                const anos = [...new Set([new Date().getFullYear(), ...movs.map(m => finAnoDe(m.data)).filter(Boolean)])].sort((a, b) => b - a);
+                const barra = `<div class="fin-bar"><div class="g"><select class="fin-sel" aria-label="Conta" onchange="filtrarExtrato('conta', this.value)"><option value="">Todas as contas</option>${contas.map(c => `<option value="${c.id}" ${f.conta === c.id ? 'selected' : ''}>${escapeHTML(c.nome)}</option>`).join('')}</select>
+                    <select class="fin-sel" aria-label="Ano" onchange="filtrarExtrato('ano', this.value)"><option value="0">Todos os anos</option>${anos.map(a => `<option value="${a}" ${a === f.ano ? 'selected' : ''}>${a}</option>`).join('')}</select>
+                    <select class="fin-sel" aria-label="Mês" onchange="filtrarExtrato('mes', this.value)"><option value="">Todos os meses</option>${FIN_MESES.map((m, i) => `<option value="${i}" ${String(f.mes) === String(i) ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+                    <button class="btn-salvar" type="button" onclick="finNovoMovimento()">+ Movimento de saldo</button></div>`;
+                const corpo = finCard('Saldo das contas', tabelaContas) + finCard('Registo de movimentos', tabelaMovs);
+                finRelatorio = { titulo: 'Contas e movimentos', sub: `${f.mes === '' ? '' : FIN_MESES[Number(f.mes)] + ' '}${f.ano || 'Todos os anos'}`, nome: 'Contas_Movimentos', corpo };
+                display.innerHTML = `<div class="fin-pg">${barra}${corpo}</div>`;
+            },
+            cadastro: function() { finNovoMovimento(); }
+        };
+
+        /* ---- Anular um documento devolve o dinheiro à conta ---- */
+        function pagamentosAEstornar(col, d) {
+            if (!d || d.status === 'Anulada') return [];
+            if (col === 'Devoluções Pagamento') return d.pagamento ? [{ tipo: 'Entrada', modo: d.pagamento, contaId: d.contaId, valor: Number(d.valor) || 0 }] : [];
+            const tipo = col.includes('Fornecedor') ? 'Entrada' : 'Saída';
+            let lista = d.pagamentos || [];
+            // O que foi recebido pelo orçamento continua a ser dinheiro do cliente: não é estornado ao anular a fatura da obra
+            if (d.origemOrcamentoId) lista = lista.slice((((dadosCadastrados['Orçamentos'] || []).find(o => o.id === d.origemOrcamentoId) || {}).pagamentosOrc || []).length);
+            if (!(d.pagamentos || []).length && d.status === 'Pago' && d.pagamento && Object.values(DOCUMENTOS_REGISTRY).some(c => c.collection === col && c.statusInicial === 'Pago')) lista = [{ modo: d.pagamento, contaId: d.contaId, valor: d.total }];
+            // Se a conta mudou de nome ou foi junta a outra, o movimento original indica onde está o dinheiro
+            const contaOriginal = p => (contaDoModo(p.modo, p.contaId) || contaDoModo(p.modo, ((dadosCadastrados['FinMovimentos'] || []).find(m => d.numero && String(m.descricao || '').endsWith(d.numero) && Math.abs((Number(m.valor) || 0) - p.valor) < 0.005 && m.tipo !== p.tipo) || {}).contaId) || {}).id;
+            return lista.map(p => ({ tipo, modo: p.modo, contaId: p.contaId, valor: Number(p.valor) || 0 })).filter(p => p.valor > 0).map(p => ({ ...p, contaId: contaOriginal(p) })).filter(p => p.contaId);
+        }
+        function avisoEstorno(col, d) {
+            const total = pagamentosAEstornar(col, d).reduce((t, p) => t + p.valor, 0);
+            return total > 0 ? `\nO valor já pago/recebido (${formatMoeda(total)}) será estornado na respetiva conta.` : '';
+        }
+        async function estornarPagamentos(col, d, lista) {
+            for (const p of lista) await registarMovimentoPagamento(p.modo, p.valor, hojeISO(), p.tipo, `Anulação de ${d.numero || 'documento'}`, p.contaId);
         }
 
         /* ================= CONSULTAS — relatórios operacionais ================= */
@@ -6952,7 +7103,7 @@ tbody tr:nth-child(even){background:#fafafa}
         }
         ['Extrato de Vendas','Análise de Vendas','Margens de Lucro','Mapas de IVA','Listagem de Pendentes','Histórico de Clientes','Listagem de Documentos','Mapa de encontro do IVA','Mapa de Retenções','Extrato de Compras','Análise de Compras','Mapas IVA','Histórico de Fornecedores','Histórico de Vendedores'].forEach(n=>{TELAS_ESPECIAIS[n]={dependeDe:[...CONSULTAS_VENDAS,...CONSULTAS_COMPRAS,'NotasCreditoVenda','NotasCreditoFornecedor','FinIva','Clientes','Fornecedores','Vendedores','Artigos'],render:d=>consultaRender(d,n)};});
 
-        const _confirmarExclusao=window.confirmarExclusao; window.confirmarExclusao=async function(){const aba=document.getElementById('subview-title').innerText,sub=document.getElementById('sub-category-title').innerText;let col=resolverColecaoEspecial(sub,aba);if(window.confirmarExclusaoColecaoForcada){col=window.confirmarExclusaoColecaoForcada;window.confirmarExclusaoColecaoForcada=null;}const d=(dadosCadastrados[col]||[]).find(x=>x.id===idParaExcluir);const bloqueio=motivoBloqueioExclusao(col,d);if(bloqueio){fecharModalExclusao();mostrarAlertaCustomizado(bloqueio,'Atenção');return;}const trans=['Faturas','FaturasSimplificadas','FaturasRecibo','GuiaRemessa','Faturas pro forma','FaturasFornecedor','FaturasSimplificadasFornecedor','NotasCreditoVenda','NotasCreditoFornecedor','NotasDevolucaoFornecedor','Devoluções Pagamento','Nota de Quebra','Fichas de Serviço','Horas de Serviço','Avenças'];if(d&&trans.includes(col)){if(!confirm(`Anular ${d.numero||'este registo'}? O histórico será mantido.`))return;await updateDoc(doc(db,col,d.id),{status:'Anulada',anuladaEm:new Date().toISOString()});if(d.itens&&d.itens.length&&typeof aplicarMovimentoStock==='function'){const cfg=Object.values(DOCUMENTOS_REGISTRY).find(x=>x.collection===col);if(cfg&&cfg.movimentoStock!=='nenhum'&&!d.semMovimentoStock)await aplicarMovimentoStock(d.itens,cfg.movimentoStock==='saida'?'entrada':'saida');}fecharModalExclusao();mostrarAlertaCustomizado('Registo anulado; o histórico foi preservado.','Sucesso');return;}return _confirmarExclusao();};
+        const _confirmarExclusao=window.confirmarExclusao; window.confirmarExclusao=async function(){const aba=document.getElementById('subview-title').innerText,sub=document.getElementById('sub-category-title').innerText;let col=resolverColecaoEspecial(sub,aba);if(window.confirmarExclusaoColecaoForcada){col=window.confirmarExclusaoColecaoForcada;window.confirmarExclusaoColecaoForcada=null;}const d=(dadosCadastrados[col]||[]).find(x=>x.id===idParaExcluir);const bloqueio=motivoBloqueioExclusao(col,d);if(bloqueio){fecharModalExclusao();mostrarAlertaCustomizado(bloqueio,'Atenção');return;}const trans=['Faturas','FaturasSimplificadas','FaturasRecibo','GuiaRemessa','Faturas pro forma','FaturasFornecedor','FaturasSimplificadasFornecedor','NotasCreditoVenda','NotasCreditoFornecedor','NotasDevolucaoFornecedor','Devoluções Pagamento','Nota de Quebra','Fichas de Serviço','Horas de Serviço','Avenças'];if(d&&trans.includes(col)){const estorno=pagamentosAEstornar(col,d);if(!confirm(`Anular ${d.numero||'este registo'}? O histórico será mantido.${avisoEstorno(col,d)}`))return;await updateDoc(doc(db,col,d.id),{status:'Anulada',anuladaEm:new Date().toISOString()});await estornarPagamentos(col,d,estorno);if(d.itens&&d.itens.length&&typeof aplicarMovimentoStock==='function'){const cfg=Object.values(DOCUMENTOS_REGISTRY).find(x=>x.collection===col);if(cfg&&cfg.movimentoStock!=='nenhum'&&!d.semMovimentoStock)await aplicarMovimentoStock(d.itens,cfg.movimentoStock==='saida'?'entrada':'saida');}fecharModalExclusao();mostrarAlertaCustomizado('Registo anulado; o histórico foi preservado.','Sucesso');return;}return _confirmarExclusao();};
 
 
         /* ================================================================
